@@ -1,4 +1,9 @@
-# Micromouse
+# Прописать команду для установки необходимых библиотек
+
+python -m pip install -r requirements.txt
+
+# В случае использования сторонней библиотеки, добавить ее в requirements.txt
+
 # Micromouse
 
 **Python Micromouse Maze-Solving Robot Project**
