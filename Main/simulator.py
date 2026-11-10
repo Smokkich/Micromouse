@@ -68,6 +68,9 @@ class Simulator:
         if direction not in directions:
             raise ValueError("Invalid wall direction")
 
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            raise ValueError("Invalid wall coordinates")
+
         # Add wall to current cell
         self.walls[(x, y)].add(direction)
 
@@ -81,3 +84,52 @@ class Simulator:
         # Add the same wall to the neighboring cell
         if 0 <= nx < self.width and 0 <= ny < self.height:
             self.walls[(nx, ny)].add(opposite[direction])
+
+
+    def _has_wall(self, x, y, direction):
+        dx = {"N": 0, "E": 1, "S": 0, "W": -1}
+        dy = {"N": -1, "E": 0, "S": 1, "W": 0}
+
+        new_x = x + dx[direction]
+        new_y = y + dy[direction]
+
+        # Check maze boundaries
+        if not (0 <= new_x < self.width and 0 <= new_y < self.height):
+            return True
+
+        # Check internal walls
+        return direction in self.walls[(x, y)]
+
+    def get_sensor_data(self):
+        directions = ["N", "E", "S", "W"]
+
+        front_direction = directions[self.direction]
+        right_direction = directions[(self.direction + 1) % 4]
+        left_direction = directions[(self.direction - 1) % 4]
+
+        return {
+            "front": self._has_wall(
+                self.robot_x, self.robot_y, front_direction
+            ),
+            "left": self._has_wall(
+                self.robot_x, self.robot_y, left_direction
+            ),
+            "right": self._has_wall(
+                self.robot_x, self.robot_y, right_direction
+            )
+        }
+
+    def get_robot_state(self):
+        return {
+            "position": self.get_position(),
+            "direction": self.direction,
+            "sensors": self.get_sensor_data()
+        }
+
+    def reset(self):
+        self.robot_x = 0
+        self.robot_y = 0
+        self.direction = 0
+
+    def revome_wall(x, y, direction):
+        
