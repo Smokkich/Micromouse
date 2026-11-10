@@ -1,92 +1,143 @@
-import sys
-import pygame
-from pathlib import Path
-from visualization import Visualization
 
-project_root = Path(__file__).resolve().parent.parent
-main_folder = project_root / "Main"
+import unittest
+from micromouse.simulator import Simulator
 
-sys.path.append(str(main_folder))
-
-from sim import Simulator
+# To run the test: python -m unittest discover -s tests -p "test_*.py" -v
 
 
-sim = Simulator()
-visual = Visualization(sim)
+class TestSimulator(unittest.TestCase):
+
+    def setUp(self):
+        # Create a new Simulator instance before each test.
+        self.sim = Simulator()
+
+    def test_initial_position(self):
+        # Check that the robot starts at coordinates (0, 0).
+        self.assertEqual(self.sim.get_position(), (0, 0))
+
+    def test_initial_direction(self):
+        # Check that the robot initially faces North (direction 0).
+        self.assertEqual(self.sim.direction, 0)
+
+    def test_turn_right(self):
+        # Check that turning right changes the direction from North to East.
+        self.sim.turn_right()
+        self.assertEqual(self.sim.direction, 1)
+
+    def test_turn_left(self):
+        # Check that turning left changes the direction from North to West.
+        self.sim.turn_left()
+        self.assertEqual(self.sim.direction, 3)
+
+    def test_move_forward(self):
+        # Check that the robot moves one cell forward when the path is clear.
+        self.sim.turn_right()
+        result = self.sim.move_forward()
+
+        self.assertTrue(result)
+        self.assertEqual(self.sim.get_position(), (1, 0))
+
+    def test_wall_collision(self):
+        # Check that the robot cannot move through an internal wall.
+        self.sim.turn_right()
+        self.sim.move_forward()
+        result = self.sim.move_forward()
+
+        self.assertFalse(result)
+        self.assertEqual(self.sim.get_position(), (1, 0))
+
+    def test_boundary_collision(self):
+        # Check that the robot cannot move outside the maze boundaries.
+        result = self.sim.move_forward()
+
+        self.assertFalse(result)
+        self.assertEqual(self.sim.get_position(), (0, 0))
+
+    def test_reset(self):
+        # Check that reset() returns the robot to its starting position and direction.
+        self.sim.turn_right()
+        self.sim.move_forward()
+        self.sim.turn_right()
+        self.sim.reset()
+
+        self.assertEqual(self.sim.get_position(), (0, 0))
+        self.assertEqual(self.sim.direction, 0)
+
+    def test_sensor_data(self):
+        # Check that sensor data contains front, left, and right readings.
+        # Also verify that every sensor reading is a boolean value.
+        sensors = self.sim.get_sensor_data()
+
+        self.assertEqual(
+            set(sensors.keys()),
+            {"front", "left", "right"}
+        )
+
+        for value in sensors.values():
+            self.assertIsInstance(value, bool)
+
+    def test_add_wall(self):
+        # Check that adding a wall updates both adjacent cells.
+        self.sim.add_wall(3, 3, "E")
+
+        self.assertIn("E", self.sim.walls[(3, 3)])
+        self.assertIn("W", self.sim.walls[(4, 3)])
+
+    def test_remove_wall(self):
+        # Check that removing a wall deletes it from both adjacent cells.
+        self.sim.add_wall(3, 3, "E")
+        self.sim.remove_wall(3, 3, "E")
+
+        self.assertNotIn("E", self.sim.walls[(3, 3)])
+        self.assertNotIn("W", self.sim.walls[(4, 3)])
+
+    def test_add_wall_invalid_coordinates(self):
+        # Check that add_wall() raises ValueError for coordinates outside the maze.
+        with self.assertRaises(ValueError):
+            self.sim.add_wall(5, 5, "N")
+
+    def test_add_wall_invalid_direction(self):
+        # Check that add_wall() raises ValueError for an invalid wall direction.
+        with self.assertRaises(ValueError):
+            self.sim.add_wall(2, 2, "X")
+
+    def test_get_robot_state(self):
+        # Check that get_robot_state() returns a dictionary with all required keys.
+        state = self.sim.get_robot_state()
+
+        self.assertIsInstance(state, dict)
+
+        self.assertIn("position", state)
+        self.assertIn("direction", state)
+        self.assertIn("sensors", state)
+
+        self.assertEqual(state["position"], (0, 0))
+        self.assertEqual(state["direction"], 0)
+
+    def test_reset_preserves_walls(self):
+        # Check that resetting the robot does not remove existing maze walls.
+        self.sim.add_wall(3, 3, "E")
+
+        self.sim.turn_right()
+        self.sim.move_forward()
+        self.sim.reset()
+
+        self.assertEqual(self.sim.get_position(), (0, 0))
+        self.assertEqual(self.sim.direction, 0)
+
+        self.assertIn("E", self.sim.walls[(3, 3)])
+        self.assertIn("W", self.sim.walls[(4, 3)])
+
+    def test_remove_wall_invalid_coordinates(self):
+        # Check that remove_wall() raises ValueError for invalid coordinates.
+        with self.assertRaises(ValueError):
+            self.sim.remove_wall(5, 5, "N")
+
+    def test_remove_wall_invalid_direction(self):
+        # Check that remove_wall() raises ValueError for an invalid direction.
+        with self.assertRaises(ValueError):
+            self.sim.remove_wall(2, 2, "X")
 
 
-# print("Initial position:", sim.get_position())
-# print("Initial direction:", sim.direction)
-# 
-#Try moving north (blocked by boundary)
-# result = sim.move_forward()
-# print("Move north:", result, sim.get_position())
-# 
-#Turn right and move east
-# sim.turn_right()
-# result = sim.move_forward()
-# print("Move east:", result, sim.get_position())
-# 
-#Try moving east again (blocked by wall)
-# result = sim.move_forward()
-# print("Move east again:", result, sim.get_position())
-
-# print("Wall north:", sim._has_wall(0, 0, "N"))
-# print("Wall east:", sim._has_wall(0, 0, "E"))
-# print("Wall east from (1, 0):", sim._has_wall(1, 0, "E"))
-
-# print("Sensor data:", sim.get_sensor_data())
-
-# sim.turn_right()
-# print("After turning right:", sim.get_sensor_data())
-
-# sim.turn_right()
-# print("After turning south:", sim.get_sensor_data())
-
-# print(sim.get_robot_state())
-
-
-
-# print("Window width:", visual.width)
-# print("Window height:", visual.height)
-
-# visual.screen.fill(visual.background_color)
-# visual.draw_grid()
-
-# pygame.display.flip()
-
-# input("Press Enter to close...")
-
-# pygame.quit()
-
-# visual.screen.fill(visual.background_color)
-
-# visual.draw_grid()
-# visual.draw_walls()
-# visual.draw_robot()
-# visual.draw_direction()
-
-# sim.direction = 0 # North
-# #sim.direction = 1 # East
-# #sim.direction = 2 # South
-# #sim.direction = 3 # West
-
-# pygame.display.flip()
-
-# visual.run()
-
-
-tests = [
-    (1, 1, "N"),
-    (4, 4, "E"),
-    (10, 10, "N"),
-    (-1, 0, "E"),
-    (0, 0, "X")
-]
-
-for x, y, direction in tests:
-    try:
-        sim.add_wall(x, y, direction)
-        print(f"Success: ({x}, {y}, {direction})")
-    except ValueError as error:
-        print(f"Error: {error}")
+if __name__ == "__main__":
+    unittest.main()

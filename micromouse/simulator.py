@@ -85,6 +85,35 @@ class Simulator:
         if 0 <= nx < self.width and 0 <= ny < self.height:
             self.walls[(nx, ny)].add(opposite[direction])
 
+    def remove_wall(self, x, y, direction):
+        directions = ["N", "E", "S", "W"]
+        opposite = {
+            "N": "S",
+            "E": "W",
+            "S": "N",
+            "W": "E"
+        }
+
+        if direction not in directions:
+            raise ValueError("Invalid wall direction")
+
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            raise ValueError("Invalid wall coordinates")
+
+        # Remove wall to current cell
+        self.walls[(x, y)].discard(direction)
+
+        # Find neighboring cell
+        dx = {"N": 0, "E": 1, "S": 0, "W": -1}
+        dy = {"N": -1, "E": 0, "S": 1, "W": 0}
+
+        nx = x + dx[direction]
+        ny = y + dy[direction]
+
+        # Remove the same wall to the neighboring cell
+        if 0 <= nx < self.width and 0 <= ny < self.height:
+            self.walls[(nx, ny)].discard(opposite[direction])
+
 
     def _has_wall(self, x, y, direction):
         dx = {"N": 0, "E": 1, "S": 0, "W": -1}
@@ -129,7 +158,4 @@ class Simulator:
     def reset(self):
         self.robot_x = 0
         self.robot_y = 0
-        self.direction = 0
-
-    def revome_wall(x, y, direction):
-        
+        self.direction = 0      
