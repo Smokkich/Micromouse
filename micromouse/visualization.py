@@ -100,27 +100,28 @@ class Visualization:
         )
 
     def draw_direction(self):
-        """Display Flood Fill distance values."""
+        """Draw an arrow indicating the robot's current direction."""
 
         center_x = self.simulator.robot_x * self.cell_size + self.cell_size // 2
         center_y = self.simulator.robot_y * self.cell_size + self.cell_size // 2
 
         directions = {
-            0: ((center_x, center_y - 30),
+            "N": ((center_x, center_y - 30),
                 (center_x - 10, center_y - 10),
                 (center_x + 10, center_y - 10)),
-            1: ((center_x + 30, center_y),
+            "E": ((center_x + 30, center_y),
                 (center_x + 10, center_y - 10),
                 (center_x + 10, center_y + 10)),
-            2: ((center_x, center_y + 30),
+            "S": ((center_x, center_y + 30),
                 (center_x - 10, center_y + 10),
                 (center_x + 10, center_y + 10)),
-            3: ((center_x - 30, center_y),
+            "W": ((center_x - 30, center_y),
                 (center_x - 10, center_y - 10),
                 (center_x - 10, center_y + 10))
         }
 
-        tip, wing1, wing2 = directions[self.simulator.direction]
+        direction = self.simulator.get_direction()
+        tip, wing1, wing2 = directions[direction]
 
         pygame.draw.line(
             self.screen,

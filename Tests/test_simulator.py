@@ -2,7 +2,9 @@
 import unittest
 from micromouse.simulator import Simulator
 
-# To run the test: python -m unittest discover -s tests -p "test_*.py" -v
+
+# To run the tests:
+# python -m unittest discover -s tests -p "test_*.py" -v
 
 
 class TestSimulator(unittest.TestCase):
@@ -16,18 +18,18 @@ class TestSimulator(unittest.TestCase):
         self.assertEqual(self.sim.get_position(), (0, 0))
 
     def test_initial_direction(self):
-        # Check that the robot initially faces North (direction 0).
-        self.assertEqual(self.sim.direction, 0)
+        # Check that the robot initially faces North.
+        self.assertEqual(self.sim.get_direction(), "N")
 
     def test_turn_right(self):
         # Check that turning right changes the direction from North to East.
         self.sim.turn_right()
-        self.assertEqual(self.sim.direction, 1)
+        self.assertEqual(self.sim.get_direction(), "E")
 
     def test_turn_left(self):
         # Check that turning left changes the direction from North to West.
         self.sim.turn_left()
-        self.assertEqual(self.sim.direction, 3)
+        self.assertEqual(self.sim.get_direction(), "W")
 
     def test_move_forward(self):
         # Check that the robot moves one cell forward when the path is clear.
@@ -54,18 +56,17 @@ class TestSimulator(unittest.TestCase):
         self.assertEqual(self.sim.get_position(), (0, 0))
 
     def test_reset(self):
-        # Check that reset() returns the robot to its starting position and direction.
+        # Check that reset() returns the robot to its starting state.
         self.sim.turn_right()
         self.sim.move_forward()
         self.sim.turn_right()
         self.sim.reset()
 
         self.assertEqual(self.sim.get_position(), (0, 0))
-        self.assertEqual(self.sim.direction, 0)
+        self.assertEqual(self.sim.get_direction(), "N")
 
     def test_sensor_data(self):
         # Check that sensor data contains front, left, and right readings.
-        # Also verify that every sensor reading is a boolean value.
         sensors = self.sim.get_sensor_data()
 
         self.assertEqual(
@@ -92,17 +93,17 @@ class TestSimulator(unittest.TestCase):
         self.assertNotIn("W", self.sim.walls[(4, 3)])
 
     def test_add_wall_invalid_coordinates(self):
-        # Check that add_wall() raises ValueError for coordinates outside the maze.
+        # Check that add_wall() raises ValueError for invalid coordinates.
         with self.assertRaises(ValueError):
             self.sim.add_wall(5, 5, "N")
 
     def test_add_wall_invalid_direction(self):
-        # Check that add_wall() raises ValueError for an invalid wall direction.
+        # Check that add_wall() raises ValueError for an invalid direction.
         with self.assertRaises(ValueError):
             self.sim.add_wall(2, 2, "X")
 
     def test_get_robot_state(self):
-        # Check that get_robot_state() returns a dictionary with all required keys.
+        # Check that get_robot_state() returns all required information.
         state = self.sim.get_robot_state()
 
         self.assertIsInstance(state, dict)
@@ -112,7 +113,7 @@ class TestSimulator(unittest.TestCase):
         self.assertIn("sensors", state)
 
         self.assertEqual(state["position"], (0, 0))
-        self.assertEqual(state["direction"], 0)
+        self.assertEqual(state["direction"], "N")
 
     def test_reset_preserves_walls(self):
         # Check that resetting the robot does not remove existing maze walls.
@@ -123,7 +124,7 @@ class TestSimulator(unittest.TestCase):
         self.sim.reset()
 
         self.assertEqual(self.sim.get_position(), (0, 0))
-        self.assertEqual(self.sim.direction, 0)
+        self.assertEqual(self.sim.get_direction(), "N")
 
         self.assertIn("E", self.sim.walls[(3, 3)])
         self.assertIn("W", self.sim.walls[(4, 3)])
@@ -137,6 +138,46 @@ class TestSimulator(unittest.TestCase):
         # Check that remove_wall() raises ValueError for an invalid direction.
         with self.assertRaises(ValueError):
             self.sim.remove_wall(2, 2, "X")
+
+    def test_get_direction(self):
+        # Check that get_direction() returns a string.
+        self.assertEqual(self.sim.get_direction(), "N")
+
+    def test_get_direction_after_turn_right(self):
+        # Check that turning right changes the direction to East.
+        self.sim.turn_right()
+        self.assertEqual(self.sim.get_direction(), "E")
+
+    def test_get_direction_after_turn_left(self):
+        # Check that turning left changes the direction to West.
+        self.sim.turn_left()
+        self.assertEqual(self.sim.get_direction(), "W")
+
+    def test_direction_in_robot_state(self):
+        # Check that robot state contains the correct direction.
+        state = self.sim.get_robot_state()
+        self.assertEqual(state["direction"], "N")
+
+    def test_direction_after_four_right_turns(self):
+        # Check that four right turns return the robot to North.
+        for _ in range(4):
+            self.sim.turn_right()
+
+        self.assertEqual(self.sim.get_direction(), "N")
+
+    def test_direction_after_four_left_turns(self):
+        # Check that four left turns return the robot to North.
+        for _ in range(4):
+            self.sim.turn_left()
+
+        self.assertEqual(self.sim.get_direction(), "N")
+
+    def test_robot_state_returns_string_direction(self):
+        # Check that the direction in robot state is a string.
+        state = self.sim.get_robot_state()
+
+        self.assertIsInstance(state["direction"], str)
+        self.assertEqual(state["direction"], "N")
 
 
 if __name__ == "__main__":
