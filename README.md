@@ -16,6 +16,8 @@ The project initially uses a Python-based simulator to develop and test maze-sol
 - Flood Fill pathfinding algorithm
 - Autonomous robot movement
 - 2D maze simulation
+- Virtual sensors
+- Real-time robot visualization
 
 ## Technologies
 
@@ -50,7 +52,7 @@ Micromouse/
 ### Main Modules
 
 - `main.py` — Application entry point and integration.
-- `simulator.py` — Maze simulation environment and robot state.
+- `simulator.py` — Maze simulation environment, robot state, movement, and virtual sensors.
 - `visualization.py` — Pygame-based maze and robot visualization.
 - `maze.py` — Maze representation and wall storage.
 - `floodfill.py` — Flood Fill pathfinding algorithm.
@@ -88,6 +90,43 @@ python main.py
 | D | Turn right |
 | S | Turn 180 degrees |
 
+## Using the Simulator for Algorithm Testing
+
+Create a simulator instance:
+
+```python
+from micromouse.simulator import Simulator
+
+simulator = Simulator()
+```
+
+### Main Simulator API
+
+| Method | Description |
+|---|---|
+| `get_position()` | Returns the robot's current `(x, y)` position. |
+| `get_direction()` | Returns the current direction: `"N"`, `"E"`, `"S"`, or `"W"`. |
+| `get_sensor_data()` | Returns wall information for the left, front, and right directions. |
+| `get_robot_state()` | Returns the robot's current state. |
+| `move_forward()` | Attempts to move the robot forward. Returns `True` if successful, otherwise `False`. |
+| `turn_left()` | Turns the robot left. |
+| `turn_right()` | Turns the robot right. |
+| `reset()` | Resets the robot's position and direction. |
+
+Sensor readings use the following format:
+
+```python
+{
+    "left": False,
+    "front": True,
+    "right": False
+}
+```
+
+`True` means a wall is detected, while `False` means no wall is detected.
+
+The simulator prevents the robot from moving through walls or outside the maze boundaries.
+
 ## Running Tests
 
 Run all unit tests from the project root directory:
@@ -110,8 +149,8 @@ python -m unittest discover -s tests -p "test_*.py" -v
 - Coordinates use `(x, y)`.
 - `(0, 0)` is the top-left cell.
 - The x-coordinate increases to the right; the y-coordinate increases downward.
-- Directions and their representation must follow the conventions agreed upon by the team.
-- Wall state: `True` = wall, `False` = open, `None` = unknown.
+- Directions are represented by strings: `"N"`, `"E"`, `"S"`, `"W"`.
+- Wall state in the maze map: `True` = wall, `False` = open, `None` = unknown.
 - Unknown walls/passages must not be treated as open.
 - Sensor readings use the keys `left`, `front`, and `right`, with boolean values.
 - Public function names, argument order, and return contracts must not be changed without team agreement.
@@ -128,8 +167,8 @@ python -m unittest discover -s tests -p "test_*.py" -v
 - Virtual sensor functionality.
 - Pygame maze visualization.
 - Keyboard controls.
-- Simulator unit tests (17 tests passing).
-- Basic integration of the simulator and visualization.
+- Simulator and visualization integration.
+- Simulator unit tests (24 tests passing).
 
 ### In Progress
 
