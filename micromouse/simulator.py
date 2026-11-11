@@ -31,9 +31,9 @@ class Simulator:
         }
 
         # Add some walls to the maze
-        self.add_wall(1, 0, "E")
-        self.add_wall(2, 0, "S")
-        self.add_wall(2, 1, "W")
+        # self.add_wall(1, 0, "E")
+        # self.add_wall(2, 0, "S")
+        # self.add_wall(2, 1, "W")
 
     def turn_left(self):
         self._direction = (self._direction - 1) % 4
@@ -103,6 +103,13 @@ class Simulator:
         if 0 <= nx < self.width and 0 <= ny < self.height:
             self.walls[(nx, ny)].discard(self.OPPOSITE[direction])
 
+    
+    def clear_walls(self):
+        """Remove all internal walls from the maze."""
+
+        for cell_walls in self.walls.values():
+            cell_walls.clear()
+
 
     def _has_wall(self, x, y, direction):
 
@@ -141,7 +148,17 @@ class Simulator:
             "sensors": self.get_sensor_data()
         }
 
-    def reset(self):
+    
+    def reset_position(self):
+        """Reset robot position without changing direction."""
         self.robot_x = 0
         self.robot_y = 0
-        self._direction = 0      
+
+    def reset_direction(self):
+        """Reset robot direction to North."""
+        self._direction = 0
+
+    def reset(self):
+        """Reset robot position and direction."""
+        self.reset_position()
+        self.reset_direction()  
