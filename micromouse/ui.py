@@ -109,7 +109,7 @@ class UI:
 
         self.draw_button(
             self.buttons["manual_mode"],
-            "Manual Mode: ON" if self.manual_mode else "Manual Mode: OFF"
+            "Switch to Automatic" if self.manual_mode else "Switch to Manual"
         )
 
         # Maze editor buttons
@@ -330,6 +330,11 @@ class UI:
 
         elif self.buttons["manual_mode"].collidepoint(position):
             self.manual_mode = not self.manual_mode
+
+            if self.manual_mode:
+                self.set_status("Manual Mode enabled.")
+            else:
+                self.set_status("Automatic Mode enabled.")
 
         elif self.buttons["edit_maze"].collidepoint(position):
             self.edit_mode = not self.edit_mode
