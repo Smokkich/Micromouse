@@ -40,7 +40,8 @@ class TestSimulator(unittest.TestCase):
         self.assertEqual(self.sim.get_position(), (1, 0))
 
     def test_wall_collision(self):
-        # Check that the robot cannot move through an internal wall.
+        self.sim.add_wall(1, 0, "E")
+
         self.sim.turn_right()
         self.sim.move_forward()
         result = self.sim.move_forward()
