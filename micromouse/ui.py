@@ -12,6 +12,9 @@ class UI:
         self.height = height
         self.maze_height = simulator.height * cell_size
 
+        self.goal = (2, 2)
+        self.pick_goal_mode = False
+
         self.panel_width = 250
         self.edit_mode = False
         self.edge_threshold = 12
@@ -41,6 +44,7 @@ class UI:
             "save_maze": pygame.Rect(panel_x, 425, 220, 35),
             "load_maze": pygame.Rect(panel_x, 465, 220, 35),
             "clear_maze": pygame.Rect(panel_x, 505, 220, 35),
+            "pick_goal": pygame.Rect(panel_x - 240, 505, 220, 35)
         }
 
         self.confirm_buttons = {
@@ -130,7 +134,13 @@ class UI:
         )
 
         self.draw_button(
-            self.buttons["clear_maze"], "Clear Maze"
+            self.buttons["clear_maze"], 
+            "Clear Maze"
+        )
+
+        self.draw_button(
+            self.buttons["pick_goal"], 
+            "Pick Goal"
         )
 
         for text, y in [
@@ -159,7 +169,7 @@ class UI:
 
             self.screen.blit(
                 status_surface,
-                (15, self.maze_height + 20)
+                (15, self.maze_height + 50)
             )
 
         self.draw_maze_info()
@@ -358,6 +368,10 @@ class UI:
         elif self.buttons["clear_maze"].collidepoint(position):
             self.confirm_clear_maze = True
 
+        elif self.buttons["pick_goal"].collidepoint(position):
+            self.pick_goal_mode = True
+            self.set_status("Pick the goal by clicking on the labirinth cell")
+
     
     def edit_wall_at(self, position):
         """Add or remove a wall near a cell boundary."""
@@ -400,7 +414,7 @@ class UI:
             return
 
         # Toggle the wall.
-        if direction in self.simulator.walls[(x, y)]:
+        if self.simulator.maze.get_wall(x, y, direction) is True:
             self.simulator.remove_wall(x, y, direction)
         else:
             self.simulator.add_wall(x, y, direction)
@@ -434,31 +448,43 @@ class UI:
                 if button_clicked:
                     self.handle_button_click(event.pos)
 
+                elif self.pick_goal_mode:
+                    px, py = event.pos
+                    if 0 <= px < self.maze_width and 0 <= py < self.maze_height:
+                        self.goal = (px // self.cell_size, py // self.cell_size)
+                        self.pick_goal_mode = False
+
                 elif self.edit_mode:
                     self.edit_wall_at(event.pos)
 
 
+
+    
     def save_maze(self):
         """Save the current maze configuration to a JSON file."""
 
         walls = []
 
-        for (x, y), cell_walls in self.simulator.walls.items():
-            for direction in ("E", "S"):
+        for x in range(self.simulator.width):
+            for y in range(self.simulator.height):
+                for direction in ("E", "S"):
 
-                if direction in cell_walls:
-                    nx = x + self.simulator.DX[direction]
-                    ny = y + self.simulator.DY[direction]
+                    if self.simulator.maze.get_wall(
+                        x, y, direction
+                    ) is True:
 
-                    if (
-                        0 <= nx < self.simulator.width
-                        and 0 <= ny < self.simulator.height
-                    ):
-                        walls.append({
-                            "x": x,
-                            "y": y,
-                            "direction": direction
-                        })
+                        nx = x + self.simulator.DX[direction]
+                        ny = y + self.simulator.DY[direction]
+
+                        if (
+                            0 <= nx < self.simulator.width
+                            and 0 <= ny < self.simulator.height
+                        ):
+                            walls.append({
+                                "x": x,
+                                "y": y,
+                                "direction": direction
+                            })
 
         data = {
             "width": self.simulator.width,
@@ -468,6 +494,7 @@ class UI:
 
         with self.maze_file.open("w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
+
 
 
     def load_maze(self):
@@ -532,8 +559,7 @@ class UI:
             validated_walls.append((x, y, direction))
 
         # Clear the current maze.
-        for cell_walls in self.simulator.walls.values():
-            cell_walls.clear()
+        self.simulator.clear_walls()
 
         # Restore the saved walls.
         for x, y, direction in validated_walls:

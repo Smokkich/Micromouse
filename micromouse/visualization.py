@@ -30,6 +30,8 @@ class Visualization:
 
         self.background_color = (240, 240, 240)
 
+        self.font = pygame.font.SysFont(None, 30)
+
         # Initialize UI
         self.ui = UI(
             simulator,
@@ -72,48 +74,52 @@ class Visualization:
                 1
             )
 
+    
     def draw_walls(self):
         """Draw maze walls."""
 
         wall_color = (30, 30, 30)
         wall_width = 5
 
-        for (x, y), walls in self.simulator.walls.items():
-            left = x * self.cell_size
-            top = y * self.cell_size
-            right = left + self.cell_size
-            bottom = top + self.cell_size
+        for x in range(self.simulator.width):
+            for y in range(self.simulator.height):
+                left = x * self.cell_size
+                top = y * self.cell_size
+                right = left + self.cell_size
+                bottom = top + self.cell_size
 
-            if "N" in walls:
-                pygame.draw.line(
-                    self.screen, wall_color,
-                    (left, top), (right, top), wall_width
-                )
+                if self.simulator.maze.get_wall(x, y, "N") is True:
+                    pygame.draw.line(
+                        self.screen, wall_color,
+                        (left, top), (right, top), wall_width
+                    )
 
-            if "E" in walls:
-                pygame.draw.line(
-                    self.screen, wall_color,
-                    (right, top), (right, bottom), wall_width
-                )
+                if self.simulator.maze.get_wall(x, y, "E") is True:
+                    pygame.draw.line(
+                        self.screen, wall_color,
+                        (right, top), (right, bottom), wall_width
+                    )
 
-            if "S" in walls:
-                pygame.draw.line(
-                    self.screen, wall_color,
-                    (left, bottom), (right, bottom), wall_width
-                )
+                if self.simulator.maze.get_wall(x, y, "S") is True:
+                    pygame.draw.line(
+                        self.screen, wall_color,
+                        (left, bottom), (right, bottom), wall_width
+                    )
 
-            if "W" in walls:
-                pygame.draw.line(
-                    self.screen, wall_color,
-                    (left, top), (left, bottom), wall_width
-                )
+                if self.simulator.maze.get_wall(x, y, "W") is True:
+                    pygame.draw.line(
+                        self.screen, wall_color,
+                        (left, top), (left, bottom), wall_width
+                    )
 
+        # Draw outer border
         pygame.draw.rect(
             self.screen,
             wall_color,
             (0, 0, self.maze_width, self.maze_height),
             wall_width
         )
+
 
     def draw_robot(self):
         """Draw robot position."""
@@ -188,6 +194,82 @@ class Visualization:
             [tip, wing1, wing2]
         )
 
+    def draw_goal(self):
+        goal_x, goal_y = self.ui.goal
+
+        center_x = (
+                    goal_x * self.cell_size
+                    + self.cell_size // 2
+                )
+
+        center_y = (
+                    goal_y * self.cell_size
+                    + self.cell_size // 2
+                )
+
+        pygame.draw.polygon(
+            self.screen,
+            (0, 255, 0),
+            [(center_x, center_y - 40), (center_x + 45, center_y + 35), (center_x - 45, center_y + 35)] 
+        )
+
+        text = self.font.render("GOAL", True, (255, 255, 255))
+        text_rect = text.get_rect(center=(center_x, center_y + 15))
+        self.screen.blit(text, text_rect)
+
+
+    def draw_distances(self, distances):
+        max_distance = max(
+            (
+                distance
+                for row in distances
+                for distance in row
+                if distance != -1
+            ),
+            default=0
+        )
+
+        for y in range(len(distances)):
+            for x in range(len(distances[y])):
+                distance = distances[y][x]
+
+                if distance != -1:
+                    center_x = (
+                        x * self.cell_size
+                        + self.cell_size // 2
+                    )
+    
+                    center_y = (
+                        y * self.cell_size
+                        + self.cell_size // 2
+                    )
+
+                    color = self.get_distance_color(distance, max_distance)
+                    text = self.font.render(str(distance), True, color)
+                    text_rect = text.get_rect(center=(center_x, center_y))
+                    self.screen.blit(text, text_rect)
+
+
+    def get_distance_color(self, distance, max_distance):
+        """Return RGB color based on distance."""
+
+        if max_distance == 0:
+            return (0, 255, 0)
+
+        t = distance / max_distance # progress coefficient t = 0 — start (green). t = 0.5 — middle. t = 1 — end (red).
+
+        if t < 0:
+            t = 0
+        elif t > 1:
+            t = 1
+
+        r = 255 * t
+        g = 255 * (1 - t)
+        b = 0
+
+        return (int(r), int(g), int(b))
+
+
     
     def run(self):
         clock = pygame.time.Clock()
@@ -232,6 +314,9 @@ class Visualization:
             self.draw_direction()
 
             self.ui.draw_panel()
+
+            self.draw_goal()
+            
 
             pygame.display.flip()
             clock.tick(60)
