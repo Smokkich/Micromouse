@@ -1,6 +1,8 @@
 import unittest
 from micromouse.maze_by_Max import Maze
 
+# To run the tests:
+#python -m unittest discover -s tests -p "test_maze_by_Max.py" -v
 
 
 class TestMaze(unittest.TestCase):
