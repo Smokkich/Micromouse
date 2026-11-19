@@ -1,19 +1,16 @@
 """Application entry point and module integration."""
 
-from micromouse.maze import Maze
-from micromouse.floodfill import calculate_distances, choose_next_direction
-from micromouse.sensors import read_walls
-from micromouse.localization import update_position, get_relative_direction
-from micromouse.movement import move_forward, turn_left, turn_right, turn_around
-from micromouse.simulator import Simulator
-from micromouse.visualization import Visualization
-from micromouse.localization_by_Max import get_relative_direction
 from collections import deque
+
 from micromouse.maze_by_Max import Maze
 from micromouse.floodfill_by_Max import (
     calculate_distances,
     choose_next_direction
 )
+from micromouse.localization_by_Max import get_relative_direction
+
+from micromouse.simulator import Simulator
+from micromouse.visualization import Visualization
 
 
 
@@ -205,33 +202,24 @@ def choose_exploration_direction(
 
 
 def main():
-    """Run the Micromouse control loop.
+    """Start the Micromouse simulator and visualization."""
 
-    Integration TODO:
-    1. Read sensor data.
-    2. Convert left/front/right readings to absolute directions.
-    3. Update the maze wall map.
-    4. Calculate Flood Fill distances.
-    5. Select a safe next direction.
-    6. Turn and move; update position only after movement is confirmed.
-    """
-
-    # Create the simulator instance
+    # Create the simulator with the real maze.
     simulator = Simulator()
 
-    # Create the visualization connected to the simulator
-    visualization = Visualization(simulator)
+    # Create a separate map for the robot's knowledge.
+    known_maze = Maze(
+        simulator.width,
+        simulator.height
+    )
 
-    # Start the simulation
+    # Pass both maps to the visualization.
+    visualization = Visualization(
+        simulator,
+        known_maze
+    )
+
     visualization.run()
-    
-    maze = Maze(5, 5)
-    x, y = 0, 0
-    direction = "N"
-
-    # TODO: agree on goal coordinates and movement completion/error handling.
-    # TODO: implement the integration loop after the module contracts are finalized.
-    pass
 
 
 if __name__ == "__main__":

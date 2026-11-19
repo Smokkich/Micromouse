@@ -3,7 +3,17 @@ from pathlib import Path
 import pygame
 
 class UI:
-    def __init__(self, simulator, screen, cell_size, maze_width, height):
+    def __init__(
+        self,
+        simulator,
+        screen,
+        cell_size,
+        maze_width,
+        height,
+        maps_area_width,
+        map_top,
+        panel_top
+    ):
         self.simulator = simulator
         self.screen = screen
 
@@ -12,16 +22,19 @@ class UI:
         self.height = height
         self.maze_height = simulator.height * cell_size
 
+        self.maps_area_width = maps_area_width
+        self.map_top = map_top
+        self.panel_top = panel_top
+
         self.goal = (2, 2)
         self.pick_goal_mode = False
 
-        self.panel_width = 250
         self.edit_mode = False
         self.edge_threshold = 12
         self.confirm_clear_maze = False
         self.manual_mode = True
 
-        # Status message settings
+        # Status message settings.
         self.status_message = ""
         self.status_color = (50, 150, 50)
         self.status_timer = 0
@@ -32,69 +45,100 @@ class UI:
         self.font = pygame.font.SysFont(None, 30)
         self.small_font = pygame.font.SysFont(None, 24)
 
-        # Control panel buttons
-        panel_x = self.maze_width + 15
+        # Three columns of buttons below the maps.
+        column_x = [15, 255, 495]
+        row_y = [
+            self.panel_top + 48,
+            self.panel_top + 90,
+            self.panel_top + 132
+        ]
 
         self.buttons = {
-            "reset_position": pygame.Rect(panel_x, 115, 220, 35),
-            "reset_direction": pygame.Rect(panel_x, 155, 220, 35),
-            "reset_robot": pygame.Rect(panel_x, 195, 220, 35),
-            "manual_mode": pygame.Rect(panel_x, 295, 220, 35),
-            "edit_maze": pygame.Rect(panel_x, 385, 220, 35),
-            "save_maze": pygame.Rect(panel_x, 425, 220, 35),
-            "load_maze": pygame.Rect(panel_x, 465, 220, 35),
-            "clear_maze": pygame.Rect(panel_x, 505, 220, 35),
-            "pick_goal": pygame.Rect(panel_x - 240, 505, 220, 35)
+            "reset_position": pygame.Rect(
+                column_x[0], row_y[0], 220, 35
+            ),
+            "reset_direction": pygame.Rect(
+                column_x[1], row_y[0], 220, 35
+            ),
+            "reset_robot": pygame.Rect(
+                column_x[2], row_y[0], 220, 35
+            ),
+
+            "manual_mode": pygame.Rect(
+                column_x[0], row_y[1], 220, 35
+            ),
+            "edit_maze": pygame.Rect(
+                column_x[1], row_y[1], 220, 35
+            ),
+            "save_maze": pygame.Rect(
+                column_x[2], row_y[1], 220, 35
+            ),
+
+            "load_maze": pygame.Rect(
+                column_x[0], row_y[2], 220, 35
+            ),
+            "clear_maze": pygame.Rect(
+                column_x[1], row_y[2], 220, 35
+            ),
+            "pick_goal": pygame.Rect(
+                column_x[2], row_y[2], 220, 35
+            )
         }
+
+        center_x = self.maps_area_width // 2
 
         self.confirm_buttons = {
             "confirm": pygame.Rect(
-                self.maze_width // 2 - 110, 280, 100, 35
+                center_x - 110,
+                self.panel_top + 125,
+                100,
+                35
             ),
             "cancel": pygame.Rect(
-                self.maze_width // 2 + 10, 280, 100, 35
-            ),
+                center_x + 10,
+                self.panel_top + 125,
+                100,
+                35
+            )
         }
 
         self.maze_file = (
             Path(__file__).resolve().parent.parent / "saved_maze.json"
-        )       
+        )
     
     
     def draw_panel(self):
-        """Draw the control panel."""
-
-        panel_x = self.maze_width
+        """Draw the control panel below both maps."""
 
         pygame.draw.rect(
             self.screen,
             self.panel_color,
-            (panel_x, 0, self.panel_width, self.height)
+            (
+                0,
+                self.panel_top,
+                self.maps_area_width,
+                self.height - self.panel_top
+            )
         )
 
         pygame.draw.line(
             self.screen,
             (150, 150, 150),
-            (panel_x, 0),
-            (panel_x, self.height),
+            (0, self.panel_top),
+            (self.maps_area_width, self.panel_top),
             2
         )
 
         title = self.font.render(
-            "Micromouse Control",
+            "MICROMOUSE CONTROL PANEL",
             True,
             (30, 30, 30)
         )
 
-        self.screen.blit(title, (panel_x + 15, 20))
-
-        section = self.small_font.render(
-            "ROBOT CONTROL",
-            True,
-            (50, 50, 50)
+        self.screen.blit(
+            title,
+            (15, self.panel_top + 10)
         )
-
-        self.screen.blit(section, (panel_x + 15, 85))
 
         self.draw_button(
             self.buttons["reset_position"],
@@ -113,14 +157,14 @@ class UI:
 
         self.draw_button(
             self.buttons["manual_mode"],
-            "Switch to Automatic" if self.manual_mode else "Switch to Manual"
+            "Switch to Automatic" if self.manual_mode
+            else "Switch to Manual"
         )
 
-        # Maze editor buttons
-        
         self.draw_button(
             self.buttons["edit_maze"],
-            "Edit Maze: ON" if self.edit_mode else "Edit Maze: OFF"
+            "Edit Maze: ON" if self.edit_mode
+            else "Edit Maze: OFF"
         )
 
         self.draw_button(
@@ -134,33 +178,20 @@ class UI:
         )
 
         self.draw_button(
-            self.buttons["clear_maze"], 
+            self.buttons["clear_maze"],
             "Clear Maze"
         )
 
         self.draw_button(
-            self.buttons["pick_goal"], 
+            self.buttons["pick_goal"],
             "Pick Goal"
         )
 
-        for text, y in [
-            ("CONTROL MODE", 260),
-            ("MAZE EDITOR", 350),
-        ]:
-            rendered = self.font.render(
-                text,
-                True,
-                (50, 50, 50)
-            )
-
-            self.screen.blit(
-                rendered,
-                (panel_x + 15, y)
-            )
-
-        # Draw status message
-        if self.status_message and pygame.time.get_ticks() < self.status_timer:
-
+        # Status message.
+        if (
+            self.status_message
+            and pygame.time.get_ticks() < self.status_timer
+        ):
             status_surface = self.small_font.render(
                 self.status_message,
                 True,
@@ -169,7 +200,7 @@ class UI:
 
             self.screen.blit(
                 status_surface,
-                (15, self.maze_height + 50)
+                (15, self.panel_top + 185)
             )
 
         self.draw_maze_info()
@@ -207,13 +238,14 @@ class UI:
         self.screen.blit(text_surface, text_rect)
 
     def draw_clear_confirmation(self):
+        """Draw confirmation dialog when clearing the maze."""
+
         if not self.confirm_clear_maze:
             return
 
-        # Draw confirmation dialog background
         dialog_rect = pygame.Rect(
-            self.maze_width // 2 - 180,
-            200,
+            self.maps_area_width // 2 - 180,
+            self.panel_top + 25,
             360,
             150
         )
@@ -233,22 +265,21 @@ class UI:
             border_radius=8
         )
 
-        # Draw confirmation message
-        message = "Clear all internal walls?"
-
-        text = self.small_font.render(
-            message,
+        message = self.small_font.render(
+            "Clear all internal walls?",
             True,
             (30, 30, 30)
         )
 
-        text_rect = text.get_rect(
-            center=(self.maze_width // 2, 235)
+        message_rect = message.get_rect(
+            center=(
+                self.maps_area_width // 2,
+                self.panel_top + 85
+            )
         )
 
-        self.screen.blit(text, text_rect)
+        self.screen.blit(message, message_rect)
 
-        # Draw confirmation buttons
         self.draw_button(
             self.confirm_buttons["confirm"],
             "Confirm"
@@ -261,57 +292,29 @@ class UI:
 
     
     def draw_maze_info(self):
-        """Display maze and robot information."""
-
-        panel_x = self.maze_width + 15
-
-        # Maze information
-        maze_title = self.small_font.render(
-            "MAZE INFORMATION",
-            True,
-            (50, 50, 50)
-        )
-        self.screen.blit(maze_title, (panel_x, 560))
-
-        maze_size = self.small_font.render(
-            f"Size: {self.simulator.width} x {self.simulator.height}",
-            True,
-            (30, 30, 30)
-        )
-        self.screen.blit(maze_size, (panel_x, 590))
-
-        # Robot information
-        robot_title = self.small_font.render(
-            "ROBOT STATUS",
-            True,
-            (50, 50, 50)
-        )
-        self.screen.blit(robot_title, (panel_x, 630))
+        """Display maze and robot information below the buttons."""
 
         x, y = self.simulator.get_position()
         direction = self.simulator.get_direction()
 
-        position_text = self.small_font.render(
-            f"Position: ({x}, {y})",
+        info_text = (
+            f"Maze: {self.simulator.width} x "
+            f"{self.simulator.height}    "
+            f"Position: ({x}, {y})    "
+            f"Direction: {direction}    "
+            f"Edit mode: {'ON' if self.edit_mode else 'OFF'}"
+        )
+
+        rendered = self.small_font.render(
+            info_text,
             True,
             (30, 30, 30)
         )
 
-        direction_text = self.small_font.render(
-            f"Direction: {direction}",
-            True,
-            (30, 30, 30)
+        self.screen.blit(
+            rendered,
+            (15, self.panel_top + 215)
         )
-
-        edit_text = self.small_font.render(
-            f"Edit mode: {'ON' if self.edit_mode else 'OFF'}",
-            True,
-            (30, 30, 30)
-        )
-
-        self.screen.blit(position_text, (panel_x, 660))
-        self.screen.blit(direction_text, (panel_x, 690))
-        self.screen.blit(edit_text, (panel_x, 720))
 
 
 
@@ -378,28 +381,36 @@ class UI:
 
         px, py = position
 
-        # Ignore clicks outside the maze.
-        if not (0 <= px < self.maze_width and
-                0 <= py < self.height):
+        # Only the left map can be edited.
+        if not (
+            0 <= px < self.maze_width
+            and self.map_top <= py < self.map_top + self.maze_height
+        ):
             return
 
+        # Convert screen coordinates into maze coordinates.
+        local_py = py - self.map_top
+
         x = px // self.cell_size
-        y = py // self.cell_size
+        y = local_py // self.cell_size
 
         local_x = px % self.cell_size
-        local_y = py % self.cell_size
+        local_y = local_py % self.cell_size
 
-        # Find the closest editable edge.
         candidates = []
 
         if y > 0:
             candidates.append((local_y, "N"))
 
         if x < self.simulator.width - 1:
-            candidates.append((self.cell_size - local_x, "E"))
+            candidates.append(
+                (self.cell_size - local_x, "E")
+            )
 
         if y < self.simulator.height - 1:
-            candidates.append((self.cell_size - local_y, "S"))
+            candidates.append(
+                (self.cell_size - local_y, "S")
+            )
 
         if x > 0:
             candidates.append((local_x, "W"))
@@ -409,16 +420,18 @@ class UI:
 
         distance, direction = min(candidates)
 
-        # Ignore clicks too far from a wall.
         if distance > self.edge_threshold:
             return
 
-        # Toggle the wall.
-        if self.simulator.maze.get_wall(x, y, direction) is True:
+        if self.simulator.maze.get_wall(
+            x, y, direction
+        ) is True:
             self.simulator.remove_wall(x, y, direction)
+
         else:
             self.simulator.add_wall(x, y, direction)
 
+    
     
     
     def handle_event(self, event):
@@ -450,12 +463,23 @@ class UI:
 
                 elif self.pick_goal_mode:
                     px, py = event.pos
-                    if 0 <= px < self.maze_width and 0 <= py < self.maze_height:
-                        self.goal = (px // self.cell_size, py // self.cell_size)
+
+                    if (
+                        0 <= px < self.maze_width
+                        and self.map_top <= py < self.map_top + self.maze_height
+                    ):
+                        local_py = py - self.map_top
+
+                        self.goal = (
+                            px // self.cell_size,
+                            local_py // self.cell_size
+                        )
+
                         self.pick_goal_mode = False
 
                 elif self.edit_mode:
                     self.edit_wall_at(event.pos)
+
 
 
 

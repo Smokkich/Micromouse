@@ -1,4 +1,3 @@
-
 """Maze and robot visualization interface."""
 
 import pygame
@@ -6,19 +5,26 @@ from micromouse.ui import UI
 
 
 class Visualization:
-    def __init__(self, simulator):
+    def __init__(self, simulator, known_maze):
         self.simulator = simulator
+        self.known_maze = known_maze
 
-        self.cell_size = 100
-        self.panel_width = 250
+        self.cell_size = 70
+        self.map_gap = 30
+        self.map_top = 35
 
         self.maze_width = simulator.width * self.cell_size
         self.maze_height = simulator.height * self.cell_size
 
-        # Keep enough vertical space for all UI controls.
-        self.window_height = max(self.maze_height, 760)
+        self.maps_area_width = (
+            self.maze_width * 2 + self.map_gap
+        )
 
-        self.window_width = self.maze_width + self.panel_width
+        self.panel_top = self.map_top + self.maze_height + 20
+        self.panel_height = 250
+
+        self.window_width = self.maps_area_width
+        self.window_height = self.panel_top + self.panel_height
 
         pygame.init()
 
@@ -29,249 +35,284 @@ class Visualization:
         pygame.display.set_caption("Micromouse Simulator")
 
         self.background_color = (240, 240, 240)
+        self.font = pygame.font.SysFont(None, 28)
+        self.small_font = pygame.font.SysFont(None, 22)
 
-        self.font = pygame.font.SysFont(None, 30)
-
-        # Initialize UI
         self.ui = UI(
             simulator,
             self.screen,
             self.cell_size,
             self.maze_width,
-            self.window_height
+            self.window_height,
+            self.maps_area_width,
+            self.map_top,
+            self.panel_top
         )
 
-        # Load the previously saved maze on startup.
         try:
             self.ui.load_maze()
-            self.ui.set_status("Previous maze loaded!", (40, 150, 60))
+            self.ui.set_status(
+                "Previous maze loaded!",
+                (40, 150, 60)
+            )
 
         except FileNotFoundError:
-            self.ui.set_status("No saved maze found.", (100, 100, 100))
+            self.ui.set_status(
+                "No saved maze found.",
+                (100, 100, 100)
+            )
 
         except (OSError, ValueError) as error:
-            self.ui.set_status(f"Load error: {error}", (200, 50, 50))
-    
+            self.ui.set_status(
+                f"Load error: {error}",
+                (200, 50, 50)
+            )
 
-    def draw_grid(self):
-        """Draw maze grid."""
+    def draw_grid(self, origin_x):
+        """Draw the grid for one maze."""
 
         for x in range(self.simulator.width + 1):
+            px = origin_x + x * self.cell_size
+
             pygame.draw.line(
                 self.screen,
                 (180, 180, 180),
-                (x * self.cell_size, 0),
-                (x * self.cell_size, self.maze_height),
+                (px, self.map_top),
+                (px, self.map_top + self.maze_height),
                 1
             )
 
         for y in range(self.simulator.height + 1):
+            py = self.map_top + y * self.cell_size
+
             pygame.draw.line(
                 self.screen,
                 (180, 180, 180),
-                (0, y * self.cell_size),
-                (self.maze_width, y * self.cell_size),
+                (origin_x, py),
+                (origin_x + self.maze_width, py),
                 1
             )
 
-    
-    def draw_walls(self):
-        """Draw maze walls."""
+    def draw_dashed_line(self, start, end, color, width=2):
+        """Draw a dashed line for an unknown wall."""
+
+        x1, y1 = start
+        x2, y2 = end
+
+        dash_length = 7
+        gap_length = 5
+
+        if y1 == y2:
+            current = min(x1, x2)
+            maximum = max(x1, x2)
+
+            while current < maximum:
+                finish = min(current + dash_length, maximum)
+
+                pygame.draw.line(
+                    self.screen,
+                    color,
+                    (current, y1),
+                    (finish, y2),
+                    width
+                )
+
+                current += dash_length + gap_length
+
+        else:
+            current = min(y1, y2)
+            maximum = max(y1, y2)
+
+            while current < maximum:
+                finish = min(current + dash_length, maximum)
+
+                pygame.draw.line(
+                    self.screen,
+                    color,
+                    (x1, current),
+                    (x2, finish),
+                    width
+                )
+
+                current += dash_length + gap_length
+
+    def draw_walls(self, maze, origin_x):
+        """Draw known walls and unknown edges of a maze."""
 
         wall_color = (30, 30, 30)
-        wall_width = 5
+        unknown_color = (150, 150, 150)
+        wall_width = 4
 
         for x in range(self.simulator.width):
             for y in range(self.simulator.height):
-                left = x * self.cell_size
-                top = y * self.cell_size
+
+                left = origin_x + x * self.cell_size
+                top = self.map_top + y * self.cell_size
                 right = left + self.cell_size
                 bottom = top + self.cell_size
 
-                if self.simulator.maze.get_wall(x, y, "N") is True:
-                    pygame.draw.line(
-                        self.screen, wall_color,
-                        (left, top), (right, top), wall_width
+                edges = [
+                    ("N", (left, top), (right, top)),
+                    ("E", (right, top), (right, bottom))
+                ]
+
+                # Draw the bottom outer boundary.
+                if y == self.simulator.height - 1:
+                    edges.append(
+                        ("S", (left, bottom), (right, bottom))
                     )
 
-                if self.simulator.maze.get_wall(x, y, "E") is True:
-                    pygame.draw.line(
-                        self.screen, wall_color,
-                        (right, top), (right, bottom), wall_width
+                # Draw the left outer boundary.
+                if x == 0:
+                    edges.append(
+                        ("W", (left, top), (left, bottom))
                     )
 
-                if self.simulator.maze.get_wall(x, y, "S") is True:
-                    pygame.draw.line(
-                        self.screen, wall_color,
-                        (left, bottom), (right, bottom), wall_width
-                    )
+                for direction, start, end in edges:
+                    wall = maze.get_wall(x, y, direction)
 
-                if self.simulator.maze.get_wall(x, y, "W") is True:
-                    pygame.draw.line(
-                        self.screen, wall_color,
-                        (left, top), (left, bottom), wall_width
-                    )
+                    if wall is True:
+                        pygame.draw.line(
+                            self.screen,
+                            wall_color,
+                            start,
+                            end,
+                            wall_width
+                        )
 
-        # Draw outer border
+                    elif wall is None:
+                        self.draw_dashed_line(
+                            start,
+                            end,
+                            unknown_color
+                        )
+
+        # Outer border.
         pygame.draw.rect(
             self.screen,
             wall_color,
-            (0, 0, self.maze_width, self.maze_height),
+            (
+                origin_x,
+                self.map_top,
+                self.maze_width,
+                self.maze_height
+            ),
             wall_width
         )
 
-
-    def draw_robot(self):
-        """Draw robot position."""
-
-        robot_color = (30, 100, 220)
+    def draw_robot(self, origin_x):
+        """Draw robot position on one map."""
 
         center_x = (
-            self.simulator.robot_x * self.cell_size
+            origin_x
+            + self.simulator.robot_x * self.cell_size
             + self.cell_size // 2
         )
+
         center_y = (
-            self.simulator.robot_y * self.cell_size
+            self.map_top
+            + self.simulator.robot_y * self.cell_size
             + self.cell_size // 2
         )
 
         pygame.draw.circle(
             self.screen,
-            robot_color,
+            (30, 100, 220),
             (center_x, center_y),
             self.cell_size // 4
         )
 
-    def draw_direction(self):
-        """Draw robot direction."""
+        self.draw_direction(center_x, center_y)
 
-        center_x = (
-            self.simulator.robot_x * self.cell_size
-            + self.cell_size // 2
-        )
-        center_y = (
-            self.simulator.robot_y * self.cell_size
-            + self.cell_size // 2
-        )
+    def draw_direction(self, center_x, center_y):
+        """Draw the robot's current orientation."""
+
+        offset = 20
 
         directions = {
-            "N": (
-                (center_x, center_y - 30),
-                (center_x - 10, center_y - 10),
-                (center_x + 10, center_y - 10)
-            ),
-            "E": (
-                (center_x + 30, center_y),
-                (center_x + 10, center_y - 10),
-                (center_x + 10, center_y + 10)
-            ),
-            "S": (
-                (center_x, center_y + 30),
-                (center_x - 10, center_y + 10),
-                (center_x + 10, center_y + 10)
-            ),
-            "W": (
-                (center_x - 30, center_y),
-                (center_x - 10, center_y - 10),
-                (center_x - 10, center_y + 10)
-            )
+            "N": (0, -offset),
+            "E": (offset, 0),
+            "S": (0, offset),
+            "W": (-offset, 0)
         }
 
-        direction = self.simulator.get_direction()
-        tip, wing1, wing2 = directions[direction]
+        dx, dy = directions[self.simulator.get_direction()]
+
+        tip = (center_x + dx, center_y + dy)
 
         pygame.draw.line(
             self.screen,
             (255, 255, 255),
             (center_x, center_y),
             tip,
-            5
+            4
         )
 
-        pygame.draw.polygon(
+        pygame.draw.circle(
             self.screen,
             (255, 255, 255),
-            [tip, wing1, wing2]
+            tip,
+            4
         )
 
-    def draw_goal(self):
+    def draw_goal(self, origin_x):
+        """Draw the goal on one map."""
+
         goal_x, goal_y = self.ui.goal
 
         center_x = (
-                    goal_x * self.cell_size
-                    + self.cell_size // 2
-                )
+            origin_x
+            + goal_x * self.cell_size
+            + self.cell_size // 2
+        )
 
         center_y = (
-                    goal_y * self.cell_size
-                    + self.cell_size // 2
-                )
-
-        pygame.draw.polygon(
-            self.screen,
-            (0, 255, 0),
-            [(center_x, center_y - 40), (center_x + 45, center_y + 35), (center_x - 45, center_y + 35)] 
+            self.map_top
+            + goal_y * self.cell_size
+            + self.cell_size // 2
         )
 
-        text = self.font.render("GOAL", True, (255, 255, 255))
-        text_rect = text.get_rect(center=(center_x, center_y + 15))
+        pygame.draw.circle(
+            self.screen,
+            (0, 180, 0),
+            (center_x, center_y),
+            12
+        )
+
+        text = self.small_font.render(
+            "G",
+            True,
+            (255, 255, 255)
+        )
+
+        text_rect = text.get_rect(
+            center=(center_x, center_y)
+        )
+
         self.screen.blit(text, text_rect)
 
+    def draw_map(self, maze, origin_x, title):
+        """Draw one complete maze with its title."""
 
-    def draw_distances(self, distances):
-        max_distance = max(
-            (
-                distance
-                for row in distances
-                for distance in row
-                if distance != -1
-            ),
-            default=0
+        title_surface = self.font.render(
+            title,
+            True,
+            (30, 30, 30)
         )
 
-        for y in range(len(distances)):
-            for x in range(len(distances[y])):
-                distance = distances[y][x]
+        self.screen.blit(
+            title_surface,
+            (origin_x, 7)
+        )
 
-                if distance != -1:
-                    center_x = (
-                        x * self.cell_size
-                        + self.cell_size // 2
-                    )
-    
-                    center_y = (
-                        y * self.cell_size
-                        + self.cell_size // 2
-                    )
+        self.draw_grid(origin_x)
+        self.draw_walls(maze, origin_x)
+        self.draw_goal(origin_x)
+        self.draw_robot(origin_x)
 
-                    color = self.get_distance_color(distance, max_distance)
-                    text = self.font.render(str(distance), True, color)
-                    text_rect = text.get_rect(center=(center_x, center_y))
-                    self.screen.blit(text, text_rect)
-
-
-    def get_distance_color(self, distance, max_distance):
-        """Return RGB color based on distance."""
-
-        if max_distance == 0:
-            return (0, 255, 0)
-
-        t = distance / max_distance # progress coefficient t = 0 — start (green). t = 0.5 — middle. t = 1 — end (red).
-
-        if t < 0:
-            t = 0
-        elif t > 1:
-            t = 1
-
-        r = 255 * t
-        g = 255 * (1 - t)
-        b = 0
-
-        return (int(r), int(g), int(b))
-
-
-    
     def run(self):
+        """Run the visualization event loop."""
+
         clock = pygame.time.Clock()
         running = True
 
@@ -282,10 +323,9 @@ class Visualization:
                 if event.type == pygame.QUIT:
                     running = False
 
-                # Handle UI events
                 self.ui.handle_event(event)
 
-                # Handle robot movement
+                # Manual robot control.
                 if (
                     event.type == pygame.KEYDOWN
                     and self.ui.manual_mode
@@ -305,21 +345,26 @@ class Visualization:
                         self.simulator.turn_right()
                         self.simulator.turn_right()
 
-            # Draw everything
             self.screen.fill(self.background_color)
 
-            self.draw_grid()
-            self.draw_walls()
-            self.draw_robot()
-            self.draw_direction()
+            # Left map: the real maze.
+            self.draw_map(
+                self.simulator.maze,
+                0,
+                "REAL MAZE"
+            )
 
+            # Right map: the robot's known maze.
+            self.draw_map(
+                self.known_maze,
+                self.maze_width + self.map_gap,
+                "KNOWN MAZE"
+            )
+
+            # Controls below both maps.
             self.ui.draw_panel()
-
-            self.draw_goal()
-            
 
             pygame.display.flip()
             clock.tick(60)
 
         pygame.quit()
-
