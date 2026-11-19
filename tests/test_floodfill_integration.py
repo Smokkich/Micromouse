@@ -3,6 +3,9 @@ import unittest
 from micromouse.maze_by_Max import Maze
 from micromouse.floodfill_by_Max import calculate_distances, choose_next_direction
 
+# To run the tests:
+# python -m unittest discover -s tests -p "test_floodfill_integration.py" -v
+
 
 class TestFloodFillIntegration(unittest.TestCase):
     def make_open_maze(self, width, height):
