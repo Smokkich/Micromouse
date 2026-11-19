@@ -216,7 +216,9 @@ def main():
     # Pass both maps to the visualization.
     visualization = Visualization(
         simulator,
-        known_maze
+        known_maze,
+        update_known_maze,
+        choose_exploration_direction
     )
 
     visualization.run()
