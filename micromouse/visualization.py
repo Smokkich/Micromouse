@@ -2,6 +2,7 @@
 
 import pygame
 from micromouse.ui import UI
+from micromouse.floodfill_by_Max import calculate_distances
 
 
 class Visualization:
@@ -19,11 +20,6 @@ class Visualization:
         self.choose_exploration_direction_callback = (
             choose_exploration_direction_callback
         )
-
-        # Cells already visited by the robot.
-        self.visited_cells = {
-            self.simulator.get_position()
-        }
 
         # Indicates whether autonomous exploration is complete.
         self.autonomous_finished = False
@@ -90,8 +86,7 @@ class Visualization:
 
     def update_robot_knowledge(self):
         """
-        Update the known maze using the robot's sensors
-        and record the current visited cell.
+        Update the known maze using the robot's sensors.
         """
 
         if self.update_known_maze_callback is None:
@@ -109,22 +104,17 @@ class Visualization:
             direction,
             sensor_data
         )
-
-        self.visited_cells.add((x, y))
-
-
+    
+    
     def autonomous_step(self):
-        """
-        Perform one safe autonomous exploration step.
+        """Perform one safe autonomous step toward the selected goal."""
 
-        The robot uses only known_maze to choose its direction.
-        Sensors update the map before the robot moves.
-        """
-
+        # Check whether required callbacks are configured.
         if (
             self.update_known_maze_callback is None
             or self.choose_exploration_direction_callback is None
         ):
+            self.autonomous_finished = True
             self.ui.set_status(
                 "Autonomous callbacks are not configured.",
                 (200, 50, 50)
@@ -135,37 +125,62 @@ class Visualization:
         x, y = self.simulator.get_position()
         current_direction = self.simulator.get_direction()
 
-        # Select the next direction using only the known maze.
-        target_direction = (
-            self.choose_exploration_direction_callback(
-                self.known_maze,
-                x,
-                y,
-                current_direction,
-                self.visited_cells
+        # Get the selected goal.
+        goal = self.ui.goal
+
+        # Check whether the goal is inside the maze.
+        if not self.known_maze.is_valid_cell(*goal):
+            self.autonomous_finished = True
+            self.ui.set_status(
+                "Invalid goal position.",
+                (200, 50, 50)
             )
+            return False
+
+        # Check whether the robot has reached the goal.
+        if (x, y) == goal:
+            self.autonomous_finished = True
+            self.ui.set_status(
+                "Goal reached!",
+                (40, 150, 60)
+            )
+            return False
+
+        # Calculate distances using only the known maze.
+        distances = calculate_distances(
+            self.known_maze,
+            [goal]
         )
 
-        # No frontier means exploration is complete.
+        # Choose the next direction toward the goal.
+        target_direction = self.choose_exploration_direction_callback(
+            self.known_maze,
+            distances,
+            x,
+            y,
+            current_direction
+        )
+
+        # No known safe route or reachable unexplored passage.
         if target_direction is None:
             self.autonomous_finished = True
-
             self.ui.set_status(
-                "Exploration completed!",
-                (40, 150, 60)
+                "No known safe route or unexplored passage.",
+                (200, 50, 50)
             )
             return False
 
         directions = ["N", "E", "S", "W"]
 
+        # Validate the selected direction.
         if target_direction not in directions:
+            self.autonomous_finished = True
             self.ui.set_status(
-                "Invalid exploration direction.",
+                "Invalid target direction.",
                 (200, 50, 50)
             )
             return False
 
-        # Calculate the target cell.
         offsets = {
             "N": (0, -1),
             "E": (1, 0),
@@ -174,24 +189,25 @@ class Visualization:
         }
 
         dx, dy = offsets[target_direction]
-
         next_x = x + dx
         next_y = y + dy
 
-        # Never move outside the maze.
+        # Check whether the next cell is inside the maze.
         if not self.known_maze.is_valid_cell(next_x, next_y):
+            self.autonomous_finished = True
             self.ui.set_status(
                 "Target cell is outside the maze.",
                 (200, 50, 50)
             )
             return False
 
-        # Reject a direction already known to contain a wall.
+        # Never move through a known wall.
         if self.known_maze.get_wall(
             x, y, target_direction
         ) is True:
+            self.autonomous_finished = True
             self.ui.set_status(
-                "Movement blocked by a known wall.",
+                "Invalid route: selected direction is blocked.",
                 (200, 50, 50)
             )
             return False
@@ -202,7 +218,6 @@ class Visualization:
 
         difference = (target_index - current_index) % 4
 
-        # Turn toward the target direction.
         if difference == 1:
             self.simulator.turn_right()
 
@@ -216,12 +231,12 @@ class Visualization:
         # Scan the surroundings after turning.
         self.update_robot_knowledge()
 
-        # Move only if the sensor confirmed an open passage.
+        # Move only if the sensor confirms an open passage.
         if self.known_maze.get_wall(
             x, y, target_direction
         ) is not False:
             self.ui.set_status(
-                "Wall detected. Movement cancelled.",
+                "Passage blocked or unconfirmed. Recalculating route.",
                 (200, 50, 50)
             )
             return False
@@ -230,21 +245,35 @@ class Visualization:
         moved = self.simulator.move_forward()
 
         if not moved:
+            self.autonomous_finished = True
             self.ui.set_status(
-                "Unexpected obstacle. Movement cancelled.",
+                "Unexpected obstacle. Autonomous movement stopped.",
                 (200, 50, 50)
             )
             return False
 
-        # Update the map and visited cells after moving.
+        # Update the known maze after moving.
         self.update_robot_knowledge()
 
-        self.ui.set_status(
-            f"Moved to ({next_x}, {next_y})",
-            (40, 150, 60)
-        )
+        # Check the actual robot position.
+        new_position = self.simulator.get_position()
+
+        if new_position == goal:
+            self.autonomous_finished = True
+            self.ui.set_status(
+                "Goal reached!",
+                (40, 150, 60)
+            )
+        else:
+            self.ui.set_status(
+                f"Moving toward goal: {new_position}",
+                (40, 150, 60)
+            )
 
         return True
+
+
+
     
 
     def draw_grid(self, origin_x):
@@ -503,6 +532,8 @@ class Visualization:
         # Track mode changes.
         previous_manual_mode = self.ui.manual_mode
 
+        previous_goal = self.ui.goal
+
         # Scan the starting cell.
         self.update_robot_knowledge()
 
@@ -514,6 +545,12 @@ class Visualization:
                     running = False
 
                 self.ui.handle_event(event)
+
+                # Restart autonomous navigation if the goal changes.
+                if self.ui.goal != previous_goal:
+                    previous_goal = self.ui.goal
+                    self.autonomous_finished = False
+                    last_autonomous_step = 0
 
                 # Detect switching between manual and automatic modes.
                 if self.ui.manual_mode != previous_manual_mode:

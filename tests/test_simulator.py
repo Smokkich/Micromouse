@@ -82,16 +82,16 @@ class TestSimulator(unittest.TestCase):
         # Check that adding a wall updates both adjacent cells.
         self.sim.add_wall(3, 3, "E")
 
-        self.assertIn("E", self.sim.walls[(3, 3)])
-        self.assertIn("W", self.sim.walls[(4, 3)])
+        self.assertIs(self.sim.maze.get_wall(3, 3, "E"), True)
+        self.assertIs(self.sim.maze.get_wall(4, 3, "W"), True)
 
     def test_remove_wall(self):
-        # Check that removing a wall deletes it from both adjacent cells.
+        # Check that removing a wall updates both adjacent cells.
         self.sim.add_wall(3, 3, "E")
         self.sim.remove_wall(3, 3, "E")
 
-        self.assertNotIn("E", self.sim.walls[(3, 3)])
-        self.assertNotIn("W", self.sim.walls[(4, 3)])
+        self.assertIs(self.sim.maze.get_wall(3, 3, "E"), False)
+        self.assertIs(self.sim.maze.get_wall(4, 3, "W"), False)
 
     def test_add_wall_invalid_coordinates(self):
         # Check that add_wall() raises ValueError for invalid coordinates.
@@ -127,8 +127,8 @@ class TestSimulator(unittest.TestCase):
         self.assertEqual(self.sim.get_position(), (0, 0))
         self.assertEqual(self.sim.get_direction(), "N")
 
-        self.assertIn("E", self.sim.walls[(3, 3)])
-        self.assertIn("W", self.sim.walls[(4, 3)])
+        self.assertIs(self.sim.maze.get_wall(3, 3, "E"), True)
+        self.assertIs(self.sim.maze.get_wall(4, 3, "W"), True)
 
     def test_remove_wall_invalid_coordinates(self):
         # Check that remove_wall() raises ValueError for invalid coordinates.

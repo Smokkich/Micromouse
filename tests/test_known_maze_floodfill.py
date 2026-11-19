@@ -37,7 +37,8 @@ class TestKnownMazeFloodFill(unittest.TestCase):
 
         self.assertEqual(direction, "E")
 
-    def test_unknown_passages_are_not_used(self):
+    
+    def test_selects_unknown_passage_toward_goal(self):
         goals = [(2, 0)]
 
         distances = calculate_distances(self.maze, goals)
@@ -51,7 +52,28 @@ class TestKnownMazeFloodFill(unittest.TestCase):
             "N"
         )
 
-        self.assertIsNone(direction)
+        # The robot should face the unknown passage toward the goal.
+        self.assertEqual(direction, "E")
+
+        # The passage must remain unknown until checked by sensors.
+        self.assertIsNone(self.maze.get_wall(0, 0, "E"))
+
+
+        
+    def test_approaches_unknown_passage(self):
+        self.maze.set_wall(0, 0, "S", False)
+
+        goals = [(2, 0)]
+        distances = calculate_distances(self.maze, goals)
+
+        direction = choose_next_direction(
+            self.maze,
+            distances,
+            0, 0,
+            "N"
+        )
+
+        self.assertEqual(direction, "S")
 
 
 if __name__ == "__main__":
