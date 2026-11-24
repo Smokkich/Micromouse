@@ -61,11 +61,13 @@ class Visualization:
             self.window_height,
             self.maps_area_width,
             self.map_top,
-            self.panel_top
+            self.panel_top,
+            self.handle_maze_changed
         )
 
         try:
             self.ui.load_maze()
+            self.handle_maze_changed()
             self.ui.set_status(
                 "Previous maze loaded!",
                 (40, 150, 60)
@@ -104,7 +106,26 @@ class Visualization:
             direction,
             sensor_data
         )
-    
+
+    def handle_maze_changed(self):
+        """Reset the robot's map knowledge after the real maze changes."""
+
+        # Clear all previously discovered wall information.
+        for y in range(self.known_maze.height):
+            for x in range(self.known_maze.width):
+                for direction in ("N", "E", "S", "W"):
+                    self.known_maze.set_wall(
+                        x,
+                        y,
+                        direction,
+                        None
+                    )
+
+        # Discover the walls and passages around the robot's current cell.
+        self.update_robot_knowledge()
+
+        # Allow autonomous navigation to start again.
+        self.autonomous_finished = False
     
     def autonomous_step(self):
         """Perform one safe autonomous step toward the selected goal."""

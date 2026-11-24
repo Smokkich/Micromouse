@@ -12,10 +12,12 @@ class UI:
         height,
         maps_area_width,
         map_top,
-        panel_top
+        panel_top,
+        on_maze_changed=None
     ):
         self.simulator = simulator
         self.screen = screen
+        self.on_maze_changed = on_maze_changed
 
         self.cell_size = cell_size
         self.maze_width = maze_width
@@ -323,6 +325,10 @@ class UI:
         if self.confirm_clear_maze:
             if self.confirm_buttons["confirm"].collidepoint(position):
                 self.simulator.clear_walls()
+
+                if self.on_maze_changed is not None:
+                    self.on_maze_changed()
+
                 self.confirm_clear_maze = False
                 self.set_status("Maze cleared successfully!")
 
@@ -363,6 +369,10 @@ class UI:
         elif self.buttons["load_maze"].collidepoint(position):
             try:
                 self.load_maze()
+
+                if self.on_maze_changed is not None:
+                    self.on_maze_changed()
+
                 self.set_status("Maze loaded successfully!", (40, 150, 60))
 
             except (OSError, ValueError) as error:
