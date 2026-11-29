@@ -239,6 +239,7 @@ class UI:
 
         self.screen.blit(text_surface, text_rect)
 
+
     def draw_clear_confirmation(self):
         """Draw confirmation dialog when clearing the maze."""
 
@@ -317,7 +318,6 @@ class UI:
             rendered,
             (15, self.panel_top + 215)
         )
-
 
 
     def handle_button_click(self, position):
@@ -442,8 +442,6 @@ class UI:
             self.simulator.add_wall(x, y, direction)
 
     
-    
-    
     def handle_event(self, event):
         """Handle UI mouse events."""
 
@@ -490,9 +488,6 @@ class UI:
                 elif self.edit_mode:
                     self.edit_wall_at(event.pos)
 
-
-
-
     
     def save_maze(self):
         """Save the current maze configuration to a JSON file."""
@@ -528,7 +523,6 @@ class UI:
 
         with self.maze_file.open("w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
-
 
 
     def load_maze(self):
@@ -598,6 +592,7 @@ class UI:
         # Restore the saved walls.
         for x, y, direction in validated_walls:
             self.simulator.add_wall(x, y, direction)
+
 
     def set_status(self, message, color=(50, 150, 50)):
         """Set a temporary status message."""

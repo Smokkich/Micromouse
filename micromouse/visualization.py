@@ -292,9 +292,6 @@ class Visualization:
             )
 
         return True
-
-
-
     
 
     def draw_grid(self, origin_x):
