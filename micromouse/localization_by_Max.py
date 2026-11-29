@@ -1,4 +1,4 @@
-# Robot position and orientation estimation.
+"""Robot position and orientation estimation."""
 
 DIRECTIONS = ["N", "E", "S", "W"]
 
@@ -46,9 +46,6 @@ def update_position(x, y, direction, movement):
     direction = DIRECTIONS[direction_index]
 
     return x, y, direction
-
-
-
 
 
 def get_relative_direction(direction, sensor_position):

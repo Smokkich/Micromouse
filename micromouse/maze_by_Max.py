@@ -1,31 +1,43 @@
-# Maze representation and wall information.
+"""Maze representation and wall information.
 
-# Coordinates use (x, y), with (0, 0) in the top-left corner.
-# Directions: "N", "E", "S", "W".
-# Wall states: True = wall, False = open passage, None = unknown.
+Coordinates use (x, y), with (0, 0) in the top-left corner.
+Directions: "N", "E", "S", "W".
+Wall states: True = wall, False = open passage, None = unknown.
+"""
+DIRECTIONS = ("N", "E", "S", "W")
+OPPOSITE_DIRECTION = {"N": "S", "E": "W", "S": "N", "W": "E"}
+DX = {
+    "N": 0,
+    "E": 1,
+    "S": 0,
+    "W": -1
+}
 
-DIRECTIONS = ("N", "E", "S", "W") # tuple 
-
-OPPOSITE_DIRECTION = {"N": "S", "E": "W", "S": "N", "W": "E"} # dict 
-
-DX = {"N": 0, "E": 1, "S": 0, "W": -1}
-DY = {"N": -1, "E": 0, "S": 1, "W": 0}
+DY = {
+    "N": -1,
+    "E": 0,
+    "S": 1,
+    "W": 0
+}
 
 class Maze:
-
     def __init__(self, width, height):
-        # Create a maze with the given dimensions and initialize all walls to unknown (None)
+        """Create a maze with the given dimensions."""
 
         self.width = width
         self.height = height
 
-        self.walls = {(x, y): {direction: None for direction in DIRECTIONS}
+        self.walls = {
+            (x, y): {
+                direction: None
+                for direction in DIRECTIONS
+            }
             for x in range(self.width)
             for y in range(self.height)
-        } 
+        }
 
     def set_wall(self, x, y, direction, exists):
-        # Set wall state: True (has a wall), False (open) or None (unknown).
+        """Set wall state: True, False or None."""
 
         if direction not in DIRECTIONS:
             raise ValueError("Invalid wall direction")
@@ -48,7 +60,7 @@ class Maze:
             self.walls[(nx, ny)][OPPOSITE_DIRECTION[direction]] = exists
 
     def get_wall(self, x, y, direction):
-        # Return wall state: True, False or None.
+        """Return wall state: True, False or None."""
 
         if direction not in DIRECTIONS:
             raise ValueError("Invalid wall direction")
@@ -59,7 +71,7 @@ class Maze:
         return self.walls[(x, y)][direction]
 
     def get_neighbors(self, x, y):
-        # Return accessible neighboring cells.
+        """Return accessible neighboring cells."""
 
         if not self.is_valid_cell(x, y):
             raise ValueError("Invalid cell coordinates")
@@ -76,7 +88,9 @@ class Maze:
 
         return neighbors
 
+
+
     def is_valid_cell(self, x, y):
-        # Return True if coordinates are inside the maze.
+        """Return True if coordinates are inside the maze."""
 
         return 0 <= x < self.width and 0 <= y < self.height

@@ -1,17 +1,16 @@
 
-from micromouse.maze_by_Max import Maze # behavior of the maze itself 
+from micromouse.maze_by_Max import Maze
 
 
-class Simulator: # behavior of the robot in the maze
-
+class Simulator:
     DIRECTIONS = ["N", "E", "S", "W"]
 
     DX = {"N": 0, "E": 1, "S": 0, "W": -1}
     DY = {"N": -1, "E": 0, "S": 1, "W": 0}
 
     def __init__(self):
+        """Initialize the simulator and maze."""
 
-        # Initialize the simulator and maze.
         self.width = 5
         self.height = 5
 
@@ -31,7 +30,8 @@ class Simulator: # behavior of the robot in the maze
         self.robot_x = 0
         self.robot_y = 0
 
-        # Robot's direction: 0 = North, 1 = East, 2 = South, 3 = West
+        # Robot's direction: 0 = North, 1 = East,
+        # 2 = South, 3 = West
         self._direction = 0
 
     def turn_left(self):
@@ -100,9 +100,15 @@ class Simulator: # behavior of the robot in the maze
         left_direction = self.DIRECTIONS[(self._direction - 1) % 4]
 
         return {
-            "front": self._has_wall(self.robot_x, self.robot_y, front_direction),
-            "left": self._has_wall(self.robot_x, self.robot_y, left_direction),
-            "right": self._has_wall(self.robot_x, self.robot_y, right_direction)
+            "front": self._has_wall(
+                self.robot_x, self.robot_y, front_direction
+            ),
+            "left": self._has_wall(
+                self.robot_x, self.robot_y, left_direction
+            ),
+            "right": self._has_wall(
+                self.robot_x, self.robot_y, right_direction
+            )
         }
 
     def get_robot_state(self):
