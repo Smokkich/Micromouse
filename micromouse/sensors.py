@@ -1,5 +1,18 @@
 """Wall sensor reading and calibration interface."""
 
+import config
+
+def is_wall_detected(sensor_value):
+    """Convert a digital sensor reading into a wall detection result.
+
+    Args:
+        sensor_value: Digital GPIO reading (0 indicates a wall is detected, and 1 indicates no wall is detected).
+
+    Returns:
+        True if a wall is detected, otherwise False.
+    """
+    return sensor_value == 0
+
 
 def read_walls():
     """Read three wall sensors.
@@ -8,14 +21,13 @@ def read_walls():
         A dictionary with exactly these keys:
         {"left": bool, "front": bool, "right": bool}.
     """
-    pass
 
+    left_value = LEFT_SENSOR.value()
+    front_value = FRONT_SENSOR.value()
+    right_value = RIGHT_SENSOR.value()
 
-def calibrate_sensors():
-    """Calibrate sensor thresholds."""
-    pass
-
-
-def is_wall_detected(sensor_value, threshold):
-    """Convert a raw sensor reading into True or False."""
-    pass
+    return {
+        "left": is_wall_detected(left_value),
+        "front": is_wall_detected(front_value),
+        "right": is_wall_detected(right_value)
+    }
