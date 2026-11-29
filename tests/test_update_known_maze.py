@@ -1,7 +1,7 @@
 
 import unittest
 
-from main import update_known_maze
+from sim_main import update_known_maze
 from micromouse.maze_by_Max import Maze
 
 # To run the tests:

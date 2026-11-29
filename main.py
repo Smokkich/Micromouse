@@ -4,7 +4,7 @@ from micromouse.maze_by_Max import Maze
 from micromouse.floodfill_by_Max import choose_next_direction, calculate_distances
 from micromouse.localization_by_Max import (get_relative_direction, update_position)
 
-from micromouse.movement import turn_left, turn_right, turn_around, move_forward
+from micromouse.movement_by_Max import turn_left, turn_right, turn_around, move_forward
 from micromouse.sensors import read_walls
 
 WIDTH  = 5         # To adjust a constant for the maze width
@@ -12,16 +12,46 @@ HEIGHT = 5         # To adjust a constant for the maze height
 GOAL   = [(3, 3)]  # To adjust a constant for the goal cell coordinates
 
 def update_known_maze(maze, x, y, direction, sensor_data):
+    """Update the known maze using the robot's three wall sensors.
 
-    # Modify the known maze object based on the robot's current position, direction, and sensor readings.
+    Args:
+        known_maze: Maze object containing the robot's discovered map.
+        x: Robot's horizontal coordinate.
+        y: Robot's vertical coordinate.
+        direction: Robot's current direction ("N", "E", "S", "W").
+        sensor_data: Dictionary with "left", "front", "right" bool values.
+
+    Returns:
+        The updated known_maze object.
+
+    Raises:
+        ValueError: If sensor data has missing keys or non-boolean values.
+    """
     required_sensors = ("left", "front", "right")
+
+    # Validate sensor readings.
+    for sensor in required_sensors:
+        if sensor not in sensor_data:
+            raise ValueError(f"Missing sensor reading: {sensor}")
+
+        if not isinstance(sensor_data[sensor], bool):
+            raise ValueError(
+                f"Sensor reading '{sensor}' must be a boolean"
+            )
 
     # Convert relative sensor positions into absolute directions.
     for sensor_position in required_sensors:
+        absolute_direction = get_relative_direction(
+            direction,
+            sensor_position
+        )
 
-        absolute_direction = get_relative_direction(direction, sensor_position)
-
-        maze.set_wall(x, y, absolute_direction, sensor_data[sensor_position])
+        maze.set_wall(
+            x,
+            y,
+            absolute_direction,
+            sensor_data[sensor_position]
+        )
 
 def turn_toward(next_direction, direction):
     directions = ["N", "E", "S", "W"]
