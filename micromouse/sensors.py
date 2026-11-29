@@ -22,9 +22,9 @@ def read_walls():
         {"left": bool, "front": bool, "right": bool}.
     """
 
-    left_value = LEFT_SENSOR.value()
-    front_value = FRONT_SENSOR.value()
-    right_value = RIGHT_SENSOR.value()
+    left_value = config.LEFT_SENSOR.PIN.value()
+    front_value = config.FRONT_SENSOR_PIN.value()
+    right_value = config.RIGHT_SENSOR_PIN.value()
 
     return {
         "left": is_wall_detected(left_value),
