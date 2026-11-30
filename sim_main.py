@@ -1,11 +1,11 @@
 """Application entry point and module integration."""
 
-from micromouse.maze_by_Max import Maze
-from micromouse.floodfill_by_Max import choose_next_direction
-from micromouse.localization_by_Max import get_relative_direction
+from micromouse_sim.maze_by_Max import Maze
+from micromouse_sim.floodfill_by_Max import choose_next_direction
+from micromouse_sim.localization_by_Max import get_relative_direction
 
-from micromouse.simulator import Simulator
-from micromouse.visualization import Visualization
+from micromouse_sim.simulator import Simulator
+from micromouse_sim.visualization import Visualization
 
 
 def update_known_maze(known_maze, x, y, direction, sensor_data):

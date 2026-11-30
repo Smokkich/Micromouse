@@ -1,8 +1,8 @@
 """Maze and robot visualization interface."""
 
 import pygame
-from micromouse.ui import UI
-from micromouse.floodfill_by_Max import calculate_distances
+from micromouse_sim.ui import UI
+from micromouse_sim.floodfill_by_Max import calculate_distances
 
 
 class Visualization:

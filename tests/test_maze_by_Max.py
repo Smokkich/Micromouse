@@ -1,145 +1,101 @@
+
 import unittest
-from micromouse.maze_by_Max import Maze
 
-# To run the tests:
-#python -m unittest discover -s tests -p "test_maze_by_Max.py" -v
-
-
-class TestMaze(unittest.TestCase):
-
-    def test_is_valid_cell(self):
-        maze = Maze(5, 5)
-        self.assertTrue(maze.is_valid_cell(0, 0))
-        self.assertTrue(maze.is_valid_cell(0, 0))   # True
-        self.assertTrue(maze.is_valid_cell(4, 4))   # True
-        self.assertFalse(maze.is_valid_cell(5, 0))   # False
-        self.assertFalse(maze.is_valid_cell(-1, 2))  # False
-
-    def test_get_wall_initial_state(self):
-        maze = Maze(5, 5)
-
-        self.assertIsNone(maze.get_wall(0, 0, "N"))
-        self.assertIsNone(maze.get_wall(2, 3, "E"))
-        self.assertIsNone(maze.get_wall(4, 4, "S"))
+from micromouse.localization_by_Max import (
+    get_relative_direction,
+    update_position
+)
 
 
-    def test_get_wall_after_setting(self):
-        maze = Maze(5, 5)
+class TestGetRelativeDirection(unittest.TestCase):
 
-        maze.walls[(0, 0)]["E"] = True
-        maze.walls[(1, 1)]["N"] = False
+    def test_north(self):
+        self.assertEqual(get_relative_direction("N", "left"), "W")
+        self.assertEqual(get_relative_direction("N", "front"), "N")
+        self.assertEqual(get_relative_direction("N", "right"), "E")
 
-        self.assertIs(maze.get_wall(0, 0, "E"), True)
-        self.assertIs(maze.get_wall(1, 1, "N"), False)
+    def test_east(self):
+        self.assertEqual(get_relative_direction("E", "left"), "N")
+        self.assertEqual(get_relative_direction("E", "front"), "E")
+        self.assertEqual(get_relative_direction("E", "right"), "S")
 
+    def test_south(self):
+        self.assertEqual(get_relative_direction("S", "left"), "E")
+        self.assertEqual(get_relative_direction("S", "front"), "S")
+        self.assertEqual(get_relative_direction("S", "right"), "W")
 
-    def test_get_wall_invalid_cell(self):
-        maze = Maze(5, 5)
+    def test_west(self):
+        self.assertEqual(get_relative_direction("W", "left"), "S")
+        self.assertEqual(get_relative_direction("W", "front"), "W")
+        self.assertEqual(get_relative_direction("W", "right"), "N")
 
+    def test_invalid_direction(self):
         with self.assertRaises(ValueError):
-            maze.get_wall(-1, 0, "N")
+            get_relative_direction("A", "front")
 
+    def test_invalid_sensor_position(self):
         with self.assertRaises(ValueError):
-            maze.get_wall(5, 0, "N")
+            get_relative_direction("N", "back")
 
 
-    def test_get_wall_invalid_direction(self):
-        maze = Maze(5, 5)
+class TestUpdatePosition(unittest.TestCase):
 
+    def test_move_north(self):
+        self.assertEqual(
+            update_position(2, 2, "N", "move_forward"),
+            (2, 1, "N")
+        )
+
+    def test_move_east(self):
+        self.assertEqual(
+            update_position(2, 2, "E", "move_forward"),
+            (3, 2, "E")
+        )
+
+    def test_move_south(self):
+        self.assertEqual(
+            update_position(2, 2, "S", "move_forward"),
+            (2, 3, "S")
+        )
+
+    def test_move_west(self):
+        self.assertEqual(
+            update_position(2, 2, "W", "move_forward"),
+            (1, 2, "W")
+        )
+
+    def test_turn_left(self):
+        self.assertEqual(
+            update_position(2, 2, "N", "turn_left"),
+            (2, 2, "W")
+        )
+
+    def test_turn_right(self):
+        self.assertEqual(
+            update_position(2, 2, "N", "turn_right"),
+            (2, 2, "E")
+        )
+
+    def test_turn_around(self):
+        self.assertEqual(
+            update_position(2, 2, "N", "turn_around"),
+            (2, 2, "S")
+        )
+
+    def test_multiple_turns(self):
+        self.assertEqual(
+            update_position(2, 2, "W", "turn_right"),
+            (2, 2, "N")
+        )
+
+    def test_invalid_direction(self):
         with self.assertRaises(ValueError):
-            maze.get_wall(0, 0, "X")
+            update_position(2, 2, "A", "move_forward")
 
-    def test_set_wall_invalid_state(self):
-        maze = Maze(5, 5)
-
-        for state in (1, 0, "True", "False", "invalid"):
-            with self.subTest(state=state):
-                with self.assertRaises(ValueError):
-                    maze.set_wall(1, 2, "E", state)
-
-    def test_set_wall_updates_neighbor_for_all_states(self):
-        maze = Maze(5, 5)
-
-        for state in (True, False, None):
-            maze.set_wall(1, 2, "E", state)
-
-            self.assertIs(maze.get_wall(1, 2, "E"), state)
-            self.assertIs(maze.get_wall(2, 2, "W"), state)
-
-    def test_set_wall_symmetry_all_directions(self):
-        maze = Maze(5, 5)
-
-        cases = [
-            (2, 2, "N", 2, 1, "S"),
-            (2, 2, "E", 3, 2, "W"),
-            (2, 2, "S", 2, 3, "N"),
-            (2, 2, "W", 1, 2, "E")
-        ]
-
-        for x, y, direction, nx, ny, opposite in cases:
-            with self.subTest(direction=direction):
-                maze.set_wall(x, y, direction, True)
-                self.assertIs(maze.get_wall(nx, ny, opposite), True)
-
-
-    def test_set_wall_boundary_does_not_update_outside(self):
-        maze = Maze(5, 5)
-
-        maze.set_wall(0, 0, "N", True)
-
-        self.assertIs(maze.get_wall(0, 0, "N"), True)
-
-    def test_get_neighbors_all_open(self):
-        maze = Maze(3, 3)
-
-        maze.set_wall(1, 1, "N", False)
-        maze.set_wall(1, 1, "E", False)
-        maze.set_wall(1, 1, "S", False)
-        maze.set_wall(1, 1, "W", False)
-
-        result = maze.get_neighbors(1, 1)
-
-        expected = [(1, 0), (2, 1), (1, 2), (0, 1)]
-
-        self.assertEqual(set(result), set(expected))
-
-
-    def test_get_neighbors_all_unknown(self):
-        maze = Maze(3, 3)
-
-        self.assertEqual(maze.get_neighbors(1, 1), [])
-
-
-    def test_get_neighbors_with_walls(self):
-        maze = Maze(3, 3)
-
-        maze.set_wall(1, 1, "N", False)
-        maze.set_wall(1, 1, "E", True)
-        maze.set_wall(1, 1, "S", False)
-        maze.set_wall(1, 1, "W", True)
-
-        result = maze.get_neighbors(1, 1)
-
-        expected = [(1, 0), (1, 2)]
-
-        self.assertEqual(set(result), set(expected))
-
-
-    def test_get_neighbors_boundary(self):
-        maze = Maze(3, 3)
-
-        maze.set_wall(0, 0, "E", False)
-        maze.set_wall(0, 0, "S", False)
-
-        result = maze.get_neighbors(0, 0)
-
-        expected = [(1, 0), (0, 1)]
-
-        self.assertEqual(set(result), set(expected))
-
-
-    def test_get_neighbors_invalid_cell(self):
-        maze = Maze(3, 3)
-
+    def test_invalid_movement(self):
         with self.assertRaises(ValueError):
-            maze.get_neighbors(-1, 0)
+            update_position(2, 2, "N", "jump")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,6 @@
 
 import unittest
-from micromouse.simulator import Simulator
+from micromouse_sim.simulator import Simulator
 
 
 # To run the tests:

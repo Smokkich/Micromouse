@@ -1,11 +1,11 @@
 """Application entry point and module integration."""
 
-from micromouse.maze_by_Max import Maze 
-from micromouse.floodfill_by_Max import choose_next_direction, calculate_distances
-from micromouse.localization_by_Max import (get_relative_direction, update_position)
+from maze_by_Max import Maze 
+from floodfill_by_Max import choose_next_direction, calculate_distances
+from localization_by_Max import (get_relative_direction, update_position)
 
-from micromouse.movement_by_Max import turn_left, turn_right, turn_around, move_forward
-from micromouse.sensors import read_walls
+from movement_by_Max import turn_left, turn_right, turn_around, move_forward
+from sensors import read_walls
 
 WIDTH = 5
 HEIGHT = 5
