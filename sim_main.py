@@ -1,7 +1,7 @@
 """Application entry point and module integration."""
 
-from micromouse_sim.maze_by_Max import Maze
-from micromouse_sim.floodfill_by_Max import choose_next_direction
+from micromouse_sim.maze import Maze
+from micromouse_sim.floodfill import choose_next_direction
 from micromouse_sim.localization_by_Max import get_relative_direction
 
 from micromouse_sim.simulator import Simulator
