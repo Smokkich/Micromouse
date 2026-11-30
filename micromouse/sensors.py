@@ -1,6 +1,10 @@
 """Wall sensor reading and calibration interface."""
 
-import config
+from config import (
+    LEFT_SENSOR_PIN,
+    FRONT_SENSOR_PIN,
+    RIGHT_SENSOR_PIN
+    )
 
 def is_wall_detected(sensor_value):
     """Convert a digital sensor reading into a wall detection result.
@@ -22,9 +26,9 @@ def read_walls():
         {"left": bool, "front": bool, "right": bool}.
     """
 
-    left_value = config.LEFT_SENSOR.PIN.value()
-    front_value = config.FRONT_SENSOR_PIN.value()
-    right_value = config.RIGHT_SENSOR_PIN.value()
+    left_value = LEFT_SENSOR_PIN.value()
+    front_value = FRONT_SENSOR_PIN.value()
+    right_value = RIGHT_SENSOR_PIN.value()
 
     return {
         "left": is_wall_detected(left_value),

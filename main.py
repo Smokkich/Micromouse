@@ -7,26 +7,14 @@ from micromouse.localization_by_Max import (get_relative_direction, update_posit
 from micromouse.movement_by_Max import turn_left, turn_right, turn_around, move_forward
 from micromouse.sensors import read_walls
 
-WIDTH  = 5         # To adjust a constant for the maze width
-HEIGHT = 5         # To adjust a constant for the maze height
-GOAL   = [(3, 3)]  # To adjust a constant for the goal cell coordinates
+WIDTH = 5
+HEIGHT = 5
+GOAL = [(3, 3)]
+
 
 def update_known_maze(maze, x, y, direction, sensor_data):
-    """Update the known maze using the robot's three wall sensors.
+    """Update the known maze using the robot's three wall sensors."""
 
-    Args:
-        known_maze: Maze object containing the robot's discovered map.
-        x: Robot's horizontal coordinate.
-        y: Robot's vertical coordinate.
-        direction: Robot's current direction ("N", "E", "S", "W").
-        sensor_data: Dictionary with "left", "front", "right" bool values.
-
-    Returns:
-        The updated known_maze object.
-
-    Raises:
-        ValueError: If sensor data has missing keys or non-boolean values.
-    """
     required_sensors = ("left", "front", "right")
 
     # Validate sensor readings.
@@ -53,6 +41,9 @@ def update_known_maze(maze, x, y, direction, sensor_data):
             sensor_data[sensor_position]
         )
 
+    return maze
+
+
 def turn_toward(next_direction, direction):
     directions = ["N", "E", "S", "W"]
 
@@ -61,9 +52,7 @@ def turn_toward(next_direction, direction):
         - directions.index(direction)
     ) % 4
 
-    if difference == 0:
-        pass
-    elif difference == 1:
+    if difference == 1:
         turn_right()
     elif difference == 2:
         turn_around()
@@ -73,55 +62,62 @@ def turn_toward(next_direction, direction):
 
 def main():
 
-    # Actual Imlementation of the robot's behavior in the maze.
-    # The robot will explore the maze, update its known maze representation,
-
-    # Initialize the maze object for the robot 
+    # Initialize the maze.
     maze = Maze(WIDTH, HEIGHT)
 
-    # Robot's initial position
+    # Robot's initial position and direction.
     x, y = 0, 0
-
-    # Robot's initial direction
-    direction = "N"  
+    direction = "N"
 
     while True:
 
-        # OBSERVE: robot reads its left, front, and right sensors
+        # OBSERVE
         sensor_data = read_walls()
 
-        # UPDATE: robot updates its known maze representation based on sensor readings
-        update_known_maze(maze, x, y, direction, sensor_data)
+        # UPDATE
+        update_known_maze(
+            maze, x, y, direction, sensor_data
+        )
 
-        # GOAL CHECK: if the robot is at the goal, it stops moving! 
+        # GOAL CHECK
         if (x, y) in GOAL:
+            print("Goal reached! Program completed successfully.")
             break
 
-        # PLAN: robot calculates distances to the goal and chooses the next direction. (floodfill_by_Max.py)
+        # PLAN
         distances = calculate_distances(maze, GOAL)
-        next_direction = choose_next_direction(maze, distances, x, y, direction)
+
+        next_direction = choose_next_direction(
+            maze, distances, x, y, direction
+        )
 
         if next_direction is None:
-            # No valid direction to move, robot stops moving!
+            print("Exploration stopped: no valid direction available.")
             break
 
+        # TURN
         turn_toward(next_direction, direction)
         direction = next_direction
 
-        # OBSERVE AGAIN: robot reads its left, front, and right sensors after turning
+        # OBSERVE AGAIN
         sensor_data = read_walls()
-        update_known_maze(maze, x, y, direction, sensor_data)
 
-        # SAFETY CHECK: if the front sensor detects a wall, the robot cannot move forward and must stop.
+        update_known_maze(
+            maze, x, y, direction, sensor_data
+        )
+
+        # SAFETY CHECK
         if sensor_data["front"]:
             continue
 
-        # MOVE: robot moves forward one cell in the maze
+        # MOVE
         move_forward()
 
-        # UPDATE POSITION: robot updates its position based on the movement and current direction. (localization_by_Max.py)
-        x, y, direction = update_position(x, y, direction, "move_forward")
-        
+        # UPDATE POSITION
+        x, y, direction = update_position(
+            x, y, direction, "move_forward"
+        )
+
 
 if __name__ == "__main__":
     main()

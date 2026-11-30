@@ -11,18 +11,18 @@ from machine import Pin, PWM
 STBY = Pin(15, Pin.OUT)
 
 # Motor A
-MOTOR_A1 = PWM(Pin(6))
-MOTOR_A2 = PWM(Pin(7))
+MOTOR_A1 = PWM(Pin(10))
+MOTOR_A2 = PWM(Pin(11))
 
 # Motor B
-MOTOR_B1 = PWM(Pin(8))
-MOTOR_B2 = PWM(Pin(9))
+MOTOR_B1 = PWM(Pin(12))
+MOTOR_B2 = PWM(Pin(13))
 
 
 # Sensor pin assignments (TODO: set after hardware wiring is confirmed).
-LEFT_SENSOR_PIN = Pin(2, Pin.IN)
-FRONT_SENSOR_PIN = Pin(3, Pin.IN)
-RIGHT_SENSOR_PIN = Pin(4, Pin.IN)
+LEFT_SENSOR_PIN = Pin(18, Pin.IN)
+FRONT_SENSOR_PIN = Pin(19, Pin.IN)
+RIGHT_SENSOR_PIN = Pin(20, Pin.IN)
 
 # Motion tuning parameters (TODO: calibrate on the physical robot).
 # PWM frequency

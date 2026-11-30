@@ -23,7 +23,7 @@ def calculate_distances(maze, goals):
     ]
 
     # 2. Create a queue
-    queue = deque()
+    queue = deque((), maze.width * maze.height)
 
     # 3. Initialize goal cells
     for x, y in goals:
@@ -179,7 +179,7 @@ def choose_next_direction(maze, distances, x, y, direction):
     #    Search for the most promising unknown passage.
     # --------------------------------------------------
 
-    queue = deque([(x, y)])
+    queue = deque([(x, y)], maze.width * maze.height)
 
     visited = {(x, y)}
 
