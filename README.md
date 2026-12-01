@@ -26,9 +26,9 @@ Micromouse/
 │   └── sensors.py
 │
 ├── micromouse_sim/             # Desktop simulator implementation
-│   ├── floodfill_by_Max.py
+│   ├── floodfill.py
 │   ├── localization_by_Max.py
-│   ├── maze_by_Max.py
+│   ├── maze.py
 │   ├── simulator.py
 │   ├── ui.py
 │   └── visualization.py
@@ -41,6 +41,8 @@ Micromouse/
 ├── .gitignore
 └── README.md
 ```
+
+**Note:** Files with the `_by_Max` suffix (e.g., `maze_by_Max.py`, `floodfill_by_Max.py`) are temporary implementations created by Pak Maksim. They are intended to be replaced by the corresponding files without the suffix (e.g., `maze.py`, `floodfill.py`), which are maintained by the team members responsible for those modules.
 
 ---
 
