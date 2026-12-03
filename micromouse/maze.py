@@ -1,10 +1,10 @@
 """Maze storage: walls, visited cells and neighbor queries.
 
 Conventions (see team documentation, section 3):
-    * Coordinates are (x, y); (0, 0) is the top-left corner,
+- Coordinates are (x, y); (0, 0) is the top-left corner,
       x grows to the right, y grows downwards.
-    * Directions are "N", "E", "S", "W". North means y - 1.
-    * Wall state: True = wall, False = open, None = unknown.
+- Directions are "N", "E", "S", "W". North means y - 1.
+- Wall state: True = wall, False = open, None = unknown.
 
 Only the standard library is used, so the module also works in MicroPython.
 """
@@ -14,17 +14,22 @@ EAST = "E"
 SOUTH = "S"
 WEST = "W"
 
-DIRECTIONS = ["N", "E", "S", "W"]
+DIRECTIONS = ("N", "E", "S", "W")
+OPPOSITE_DIRECTION = {"N": "S", "E": "W", "S": "N", "W": "E"}
 
-# Coordinate shift when moving one cell in a direction.
-DELTAS = {
-    "N": (0, -1),
-    "E": (1, 0),
-    "S": (0, 1),
-    "W": (-1, 0),
+DX = {
+    "N": 0,
+    "E": 1,
+    "S": 0,
+    "W": -1,
 }
 
-OPPOSITE = {"N": "S", "E": "W", "S": "N", "W": "E"}
+DY = {
+    "N": -1,
+    "E": 0,
+    "S": 1,
+    "W": 0,
+}
 
 
 class Maze:
@@ -46,27 +51,28 @@ class Maze:
             raise ValueError("maze size must be at least 1x1")
         self.width = width
         self.height = height
-        # _walls[y][x][direction_index] -> True / False / None
-        self._walls = [
-            [[None, None, None, None] for _ in range(width)]
-            for _ in range(height)
-        ]
+
+        self.walls = {
+            (x, y): {direction: None for direction in DIRECTIONS}
+            for x in range(self.width)
+            for y in range(self.height)
+        }
         self._visited = [[False] * width for _ in range(height)]
         self._close_border()
 
     def _close_border(self):
         """Mark the outer border of the maze as walls."""
         for x in range(self.width):
-            self._walls[0][x][0] = True                   # north edge
-            self._walls[self.height - 1][x][2] = True     # south edge
+            self.walls[(x, 0)]["N"] = True
+            self.walls[(x, self.height - 1)]["S"] = True
         for y in range(self.height):
-            self._walls[y][self.width - 1][1] = True      # east edge
-            self._walls[y][0][3] = True                   # west edge
+            self.walls[(self.width - 1, y)]["E"] = True
+            self.walls[(0, y)]["W"] = True
 
     @staticmethod
     def _check_direction(direction):
         """Raise ValueError if direction is not "N", "E", "S" or "W"."""
-        if direction not in DELTAS:
+        if direction not in DIRECTIONS:
             raise ValueError("invalid direction: %r" % (direction,))
 
     def _check_cell(self, x, y):
@@ -95,17 +101,15 @@ class Maze:
         if exists is not True and exists is not False and exists is not None:
             raise ValueError("wall state must be True, False or None")
 
-        dx, dy = DELTAS[direction]
-        nx, ny = x + dx, y + dy
+        nx = x + DX[direction]
+        ny = y + DY[direction]
         if not self.is_valid_cell(nx, ny):
             if exists is not True:
                 raise ValueError("outer border walls cannot be removed")
             return  # border is already a wall
 
-        index = DIRECTIONS.index(direction)
-        opposite_index = DIRECTIONS.index(OPPOSITE[direction])
-        self._walls[y][x][index] = exists
-        self._walls[ny][nx][opposite_index] = exists
+        self.walls[(x, y)][direction] = exists
+        self.walls[(nx, ny)][OPPOSITE_DIRECTION[direction]] = exists
 
     def get_wall(self, x, y, direction):
         """Return wall state on one side of a cell: True, False or None.
@@ -115,7 +119,7 @@ class Maze:
         """
         self._check_cell(x, y)
         self._check_direction(direction)
-        return self._walls[y][x][DIRECTIONS.index(direction)]
+        return self.walls[(x, y)][direction]
 
     def get_neighbors(self, x, y, unknown_as_open=False):
         """Return accessible neighboring cells as a list of (x, y).
@@ -128,10 +132,11 @@ class Maze:
         self._check_cell(x, y)
         result = []
         for direction in DIRECTIONS:
-            wall = self._walls[y][x][DIRECTIONS.index(direction)]
+            wall = self.walls[(x, y)][direction]
             if wall is False or (wall is None and unknown_as_open):
-                dx, dy = DELTAS[direction]
-                result.append((x + dx, y + dy))
+                nx = x + DX[direction]
+                ny = y + DY[direction]
+                result.append((nx, ny))
         return result
 
     def mark_visited(self, x, y):

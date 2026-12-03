@@ -5,8 +5,13 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from maze import Maze, DELTAS, DIRECTIONS
-from floodfill import calculate_distances, choose_next_direction
+from micromouse.maze import Maze, DX, DY, DIRECTIONS
+from micromouse.floodfill import calculate_distances, choose_next_direction
+
+DELTAS = {
+    direction: (DX[direction], DY[direction])
+    for direction in DIRECTIONS
+}
 
 
 def build_maze(width, height, open_passages):

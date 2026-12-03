@@ -6,6 +6,8 @@ from micromouse.localization_by_Max import (
     update_position
 )
 
+# To run the tests:
+# python -m unittest discover -s tests -p "test_maze_by_Max.py" -v
 
 class TestGetRelativeDirection(unittest.TestCase):
 

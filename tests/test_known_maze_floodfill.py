@@ -7,7 +7,7 @@ from micromouse.floodfill_by_Max import (
     choose_next_direction
 )
 
-
+# To run the tests:
 # python -m unittest discover -s tests -p "test_known_maze_floodfill.py" -v
 
 class TestKnownMazeFloodFill(unittest.TestCase):

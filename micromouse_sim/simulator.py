@@ -1,5 +1,5 @@
 
-from micromouse.maze_by_Max import Maze
+from micromouse.maze import Maze
 
 
 class Simulator:
