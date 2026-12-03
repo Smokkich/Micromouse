@@ -114,6 +114,15 @@ class Visualization:
         for y in range(self.known_maze.height):
             for x in range(self.known_maze.width):
                 for direction in ("N", "E", "S", "W"):
+                    # Do not reset outer border walls.
+                    if (
+                        (direction == "N" and y == 0) or
+                        (direction == "S" and y == self.known_maze.height - 1) or
+                        (direction == "W" and x == 0) or
+                        (direction == "E" and x == self.known_maze.width - 1)
+                    ):
+                        continue
+                    
                     self.known_maze.set_wall(
                         x,
                         y,
